@@ -1,11 +1,11 @@
 {
-  "version": "2.34.0",
-  "name": "Componentes de implante",
+  "version": "2.34.1",
+  "name": "Componentes igual à planilha",
   "releasedAt": "2026-12-08",
   "changes": [
-    "Prótese → nova página “Componentes de implante”: Ti-Bases, scan bodies, pilares, análogos e mini pilares pedidos para cada paciente, ligados ao cadastro e ao tratamento.",
-    "Tipo, fabricante, conexão e fornecedor escolhidos de listas (sem texto livre); “SIN” e “S.I.N.” viram o mesmo fabricante. Ações rápidas de status (Solicitado pede a previsão de entrega; Recebido e Instalado gravam a data) com histórico.",
-    "Situação do prazo calculada (Atrasado / No prazo / Entregue / Sem previsão), painel com os números da planilha e cartão no dashboard com atrasados e urgentes. Avisos do fluxo digital: scan body × Ti-Base de marcas diferentes e componente compatível sobre implante de outra marca.",
-    "Importar planilha: lê a aba “Solicitações”, casa os pacientes com o cadastro da clínica, unifica fornecedores e fabricantes e mostra o relatório do que entrou. No tratamento, a opção “Usar componentes lançados” soma os Recebidos/Instalados no custo de componentes."
+    "Componentes de implante agora seguem a planilha: abas Painel, Solicitações e Listas, com as mesmas colunas na mesma ordem (etiqueta colorida, Data solic., Paciente, Dente… CLINICA, OBS).",
+    "Etiquetas LAB, SCAN, REESCAN e RETRAB e os marcadores só de cor na 1ª coluna; Status e Prioridade com as cores da planilha e editáveis na própria célula; linha cancelada em vermelho; OBS destacada em amarelo; referência como 126.143.",
+    "Painel de acompanhamento igual ao da planilha: 8 indicadores, tabelas por status, prioridade, tipo de componente e fabricante (todas as linhas, com TOTAL) e o gráfico “Itens por status”.",
+    "Importação traz as etiquetas, as cores, o destaque da OBS, o dente como foi digitado e o total digitado à mão; cada texto da coluna CLINICA (ex.: GF) é ligado a uma clínica do painel na revisão, e “Cremer” e “Dental Cremer” viram um só fornecedor."
   ]
 }

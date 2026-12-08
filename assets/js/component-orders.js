@@ -8,7 +8,7 @@
   const TYPES=[
     'Implante','Parafuso de cobertura','Cicatrizador','Munhão universal (pilar reto)','Pilar angulado',
     'Mini pilar cônico reto','Mini pilar cônico angulado','Ti-Base','Scanbody / Transfer digital',
-    'Transfer analógico – moldeira aberta','Transfer analógico – moldeira fechada','Análogo de implante',
+    'Transfer analógico - moldeira aberta','Transfer analógico - moldeira fechada','Análogo de implante',
     'Análogo de mini pilar','Parafuso protético','Parafuso passante','Cilindro calcinável','Cilindro de titânio',
     'Coping de impressão','Pilar UCLA',"Sistema O'ring / Equator",'Barra de protocolo','Coroa provisória',
     'Cap plástico / provisório','Membrana / Biomaterial','Pino de cicatrização','Kit cirúrgico guiado',
@@ -16,26 +16,43 @@
   ];
   const MANUFACTURERS=[
     'Neodent','Straumann','Nobel Biocare','S.I.N. Implant System','Conexão Sistemas de Prótese',
-    'Implacil De Bortoli','Singular Implants','RP Componentes','Titanium Fix','Emfils','Dentoflex',
+    'Implacil De Bortoli','Singular Implants','Titanium Fix','Emfils','Dentoflex',
     'DSP Biomedical','Tryon','Megagen','Osstem','Zimmer Biomet','Bioconect','Peclab','Outro'
   ];
   const CONNECTIONS=[
     'Cone Morse (CM)','Cone Morse estreito (CM 3.5)','Grand Morse (GM)','Hexágono Externo (HE)',
-    'Hexágono Interno (HI)','Torx','NP (3.3)','RP (4.1)','WP (4.8)','Mini pilar 4.8','Não se aplica','Outro'
+    'Hexágono Interno (HI)','Torx','NP - Narrow (3.3)','RP - Regular (4.1)','WP - Wide (4.8)','Não se aplica','Outro'
   ];
+  /** Versão 1 das listas (antes de seguir a planilha): nomes antigos → atuais. */
+  const LEGACY_LIST_NAMES={
+    'Transfer analógico – moldeira aberta':'Transfer analógico - moldeira aberta','Transfer analógico – moldeira fechada':'Transfer analógico - moldeira fechada',
+    'NP (3.3)':'NP - Narrow (3.3)','RP (4.1)':'RP - Regular (4.1)','WP (4.8)':'WP - Wide (4.8)','Mini pilar 4.8':null,'RP Componentes':null
+  };
+  const LISTS_VERSION=2;
+  /** Etiquetas da 1ª coluna da planilha (sem título): texto + cor do fundo. */
+  const TAGS=['LAB','SCAN','REESCAN','RETRAB'];
+  const TAG_COLORS={verde:'#00B050',amarelo:'#FFC000',vermelho:'#FF0000',roxo:'#7030A0',azul:'#00B0F0'};
+  const TAG_DEFAULT_COLOR={LAB:'verde',SCAN:'verde',REESCAN:'roxo',RETRAB:'azul'};
   const STATUSES=['A solicitar','Solicitado','Em trânsito','Recebido','Instalado','Cancelado'];
   const PRIORITIES=['Normal','Urgente','Programado'];
   const DEADLINES=['Atrasado','No prazo','Entregue','Sem previsão','—'];
   const MULTI_TEETH='Múltiplos / Arcada';
+  /** Cores da planilha (formatação condicional): fundo / letra, em negrito. */
+  const STATUS_STYLE={
+    'A solicitar':{bg:'#FFF1D2',fg:'#8A6A20'},'Solicitado':{bg:'#E2EDF5',fg:'#1C5A7A'},'Em trânsito':{bg:'#EAE4F7',fg:'#4B3B82'},
+    'Recebido':{bg:'#E0F0E4',fg:'#1E6B36'},'Instalado':{bg:'#CFE7D6',fg:'#14512A'},'Cancelado':{bg:'#F1E3E3',fg:'#8E3B3B'},
+    'Urgente':{bg:'#F8DADA',fg:'#A32020'}
+  };
   /** Apelidos comuns → nome canônico (chave já normalizada por normKey). */
   const DEFAULT_ALIASES={
     sin:'S.I.N. Implant System',sinimplant:'S.I.N. Implant System',sinimplantsystem:'S.I.N. Implant System',
     nobel:'Nobel Biocare',conexao:'Conexão Sistemas de Prótese',implacil:'Implacil De Bortoli',
-    singular:'Singular Implants',rp:'RP Componentes',rpcomponentes:'RP Componentes',dsp:'DSP Biomedical',
+    singular:'Singular Implants',dsp:'DSP Biomedical',
     zimmer:'Zimmer Biomet',biomet:'Zimmer Biomet',titaniumfix:'Titanium Fix',
     cm:'Cone Morse (CM)',conemorse:'Cone Morse (CM)',gm:'Grand Morse (GM)',grandmorse:'Grand Morse (GM)',
     he:'Hexágono Externo (HE)',hexagonoexterno:'Hexágono Externo (HE)',hi:'Hexágono Interno (HI)',hexagonointerno:'Hexágono Interno (HI)',
-    cm35:'Cone Morse estreito (CM 3.5)',np:'NP (3.3)',rp41:'RP (4.1)',wp:'WP (4.8)',na:'Não se aplica',
+    cm35:'Cone Morse estreito (CM 3.5)',np:'NP - Narrow (3.3)',np33:'NP - Narrow (3.3)',rp41:'RP - Regular (4.1)',wp:'WP - Wide (4.8)',wp48:'WP - Wide (4.8)',na:'Não se aplica',
+    analogodeimplante:'Análogo de implante',cremer:'Dental Cremer',
     scanbody:'Scanbody / Transfer digital',transferdigital:'Scanbody / Transfer digital',tibase:'Ti-Base',
     ucla:'Pilar UCLA',analogo:'Análogo de implante',minipilar:'Mini pilar cônico reto'
   };
@@ -57,19 +74,26 @@
   }
 
   function defaultLists(){
-    return {types:TYPES.slice(),manufacturers:MANUFACTURERS.slice(),connections:CONNECTIONS.slice(),suppliers:[],aliases:{}};
+    return {v:LISTS_VERSION,types:TYPES.slice(),manufacturers:MANUFACTURERS.slice(),connections:CONNECTIONS.slice(),suppliers:[],tags:TAGS.slice(),aliases:{}};
   }
   /** Garante listas completas sem perder o que o usuário acrescentou. */
   function ensureLists(lists){
     const base=defaultLists();
     const src=lists&&typeof lists==='object'?lists:{};
     const merge=(a,b)=>{ const out=[]; const seen=new Set(); [...(a||[]),...(b||[])].forEach(x=>{ const t=cleanText(x); const k=normKey(t); if(t&&!seen.has(k)){ seen.add(k); out.push(t); } }); return out; };
+    // listas gravadas na versão 1: troca os nomes antigos pelos da planilha (o padrão vem primeiro, na ordem da planilha)
+    const up=arr=>(arr||[]).map(x=>Object.prototype.hasOwnProperty.call(LEGACY_LIST_NAMES,cleanText(x))?LEGACY_LIST_NAMES[cleanText(x)]:x).filter(Boolean);
+    const old=(src.v||1)<LISTS_VERSION;
+    const pick=(key)=>old?merge(base[key],up(src[key])):merge(src[key],base[key]);
     return {
-      types:merge(src.types,base.types),
-      manufacturers:merge(src.manufacturers,base.manufacturers),
-      connections:merge(src.connections,base.connections),
+      v:LISTS_VERSION,
+      types:pick('types'),
+      manufacturers:pick('manufacturers'),
+      connections:pick('connections'),
       suppliers:merge(src.suppliers,[]),
-      aliases:src.aliases&&typeof src.aliases==='object'?{...src.aliases}:{}
+      tags:merge(src.tags,base.tags),
+      aliases:src.aliases&&typeof src.aliases==='object'?{...src.aliases}:{},
+      ...(src.customized?{customized:true}:{})
     };
   }
 
@@ -101,6 +125,10 @@
       const pre=items.filter(i=>i.k.startsWith(k)||(i.k.length>=3&&k.startsWith(i.k)));
       if(pre.length===1) return {value:pre[0].x,match:'prefix',input};
     }
+    if(k.length>=5){
+      const inc=items.filter(i=>i.k.length>=5&&(i.k.includes(k)||k.includes(i.k)));
+      if(inc.length===1) return {value:inc[0].x,match:'prefix',input};
+    }
     if(k.length>=4){
       const near=items.map(i=>({...i,d:levenshtein(i.k,k)})).filter(i=>i.d<=2).sort((a,b)=>a.d-b.d);
       if(near.length&&(near.length===1||near[0].d<near[1].d)) return {value:near[0].x,match:'similar',input};
@@ -119,10 +147,33 @@
     const s=String(v??'');
     if(/arcada|m[uú]ltiplo|protocolo|total/i.test(s)) return [MULTI_TEETH];
     const out=[];
-    (s.match(/\d{2}/g)||[]).forEach(t=>{ const q=Number(t[0]), d=Number(t[1]); const ok=((q>=1&&q<=4)&&d>=1&&d<=8)||((q>=5&&q<=8)&&d>=1&&d<=5); if(ok&&!out.includes(t)) out.push(t); });
+    const okT=t=>{ const q=Number(t[0]), d=Number(t[1]); return ((q>=1&&q<=4)&&d>=1&&d<=8)||((q>=5&&q<=8)&&d>=1&&d<=5); };
+    // faixa no mesmo quadrante: "35 a 37", "35-37", "35 até 37"
+    const ranged=s.replace(/(\d{2})\s*(?:a|à|-|–|até|ate)\s*(\d{2})/gi,(m,a,b)=>{
+      if(a[0]!==b[0]||Number(b)<=Number(a)) return m;
+      const r=[]; for(let n=Number(a);n<=Number(b);n++) if(okT(String(n))) r.push(String(n));
+      return r.join(',');
+    });
+    (ranged.match(/\d{2}/g)||[]).forEach(t=>{ const q=Number(t[0]), d=Number(t[1]); const ok=((q>=1&&q<=4)&&d>=1&&d<=8)||((q>=5&&q<=8)&&d>=1&&d<=5); if(ok&&!out.includes(t)) out.push(t); });
     return out;
   }
-  function teethLabel(teeth){ return (teeth||[]).join(', ')||'—'; }
+  function teethLabel(teeth,text){ return cleanText(text)||(teeth||[]).join(', ')||'—'; }
+  /** Referência numérica do fabricante: 126143 → "126.143" (como o Excel mostra em português). */
+  function formatRef(v){
+    if(typeof v==='number'&&Number.isFinite(v)) return Number.isInteger(v)&&Math.abs(v)>=1000?v.toLocaleString('pt-BR'):String(v);
+    const t=cleanText(v);
+    if(/^\d{1,3}(,\d{3})+$/.test(t)) return t.replace(/,/g,'.');
+    return t;
+  }
+  /** Cor da etiqueta a partir do RGB do Excel ("FFC000", "FF7030A0"). */
+  function tagColorFromRgb(rgb){
+    const h=String(rgb||'').replace(/^#/,'').slice(-6).toUpperCase();
+    if(!/^[0-9A-F]{6}$/.test(h)) return '';
+    const n=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16));
+    let best='', bd=1e9;
+    Object.entries(TAG_COLORS).forEach(([name,hex])=>{ const m=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)); const d=m.reduce((t,x,i)=>t+(x-n[i])**2,0); if(d<bd){ bd=d; best=name; } });
+    return bd<=60*60*3?best:'';
+  }
 
   function parseMoney(v){
     if(typeof v==='number') return Number.isFinite(v)?v:0;
@@ -147,7 +198,9 @@
     return '';
   }
 
-  function total(o){ return round2((Number(o?.qty)||0)*(Number(o?.unitPrice)||0)); }
+  /** Total da linha: Qtd × Valor unit., ou o total digitado à mão (como na planilha, quando a fórmula foi substituída). */
+  function hasTotalOverride(o){ return o!=null&&o.totalOverride!=null&&o.totalOverride!==''&&Number.isFinite(Number(o.totalOverride)); }
+  function total(o){ return hasTotalOverride(o)?round2(o.totalOverride):round2((Number(o?.qty)||0)*(Number(o?.unitPrice)||0)); }
   function isOpen(o){ return !CLOSED_STATUSES.has(o?.status); }
   function countsAsCost(o){ return COST_STATUSES.has(o?.status); }
   /** Transfer Digital Singular: uso único (proibido reprocessar). */
@@ -186,8 +239,13 @@
       transmucosal:o?.transmucosal===''||o?.transmucosal==null?'':Number(String(o.transmucosal).replace(',','.'))||'',
       qty:Math.max(1,Math.round(Number(o?.qty)||1)),
       unitPrice:round2(parseMoney(o?.unitPrice)),
+      ...(hasTotalOverride(o)?{totalOverride:round2(o.totalOverride)}:{totalOverride:undefined}),
       status,priority,
       notes:cleanText(o?.notes),
+      tag:cleanText(o?.tag).toUpperCase(),
+      tagColor:TAG_COLORS[o?.tagColor]?o.tagColor:'',
+      notesHighlight:!!o?.notesHighlight,
+      teethText:cleanText(o?.teethText),
       statusHistory:Array.isArray(o?.statusHistory)?o.statusHistory:[]
     };
   }
@@ -304,37 +362,41 @@
   }
 
   /**
-   * Números da aba "Painel" — sempre a partir dos registros.
-   * Itens, peças e valor somam tudo menos Cancelado; os quebras por status incluem Cancelado.
+   * Números da aba "Painel" — mesmas regras da planilha, sempre a partir dos registros:
+   * itens, peças, pacientes e valor contam todas as linhas (inclusive Cancelado), como o CONT.VALORES da planilha;
+   * pendentes / urgentes em aberto excluem Recebido, Instalado e Cancelado; valor já recebido = Recebido + Instalado.
+   * As quebras trazem todas as categorias da lista (mesmo zeradas), na ordem da aba Listas, e a linha TOTAL.
+   * @param lists listas (tipos/fabricantes) para a ordem e as linhas zeradas; opcional.
    */
-  function summary(orders,today){
+  function summary(orders,today,lists){
     const T=today||todaySP();
+    const L=lists||defaultLists();
     const all=(orders||[]).filter(Boolean);
-    const live=all.filter(o=>o.status!=='Cancelado');
     const sum=arr=>({items:arr.length,pieces:arr.reduce((s,o)=>s+(Number(o.qty)||0),0),value:round2(arr.reduce((s,o)=>s+total(o),0))});
-    const by=(arr,key,order)=>{
-      const m={}; arr.forEach(o=>{ const k=cleanText(o[key])||'—'; (m[k]=m[k]||[]).push(o); });
-      const keys=Object.keys(m).sort((a,b)=>{ const ia=order?order.indexOf(a):-1, ib=order?order.indexOf(b):-1; if(ia!==-1||ib!==-1) return (ia===-1?99:ia)-(ib===-1?99:ib); return sum(m[b]).value-sum(m[a]).value||a.localeCompare(b,'pt-BR'); });
-      return keys.map(k=>({key:k,...sum(m[k])}));
+    const by=(key,order)=>{
+      const m={}; all.forEach(o=>{ const k=cleanText(o[key])||'—'; (m[k]=m[k]||[]).push(o); });
+      const extra=Object.keys(m).filter(k=>!order.includes(k)).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+      const rows=[...order,...extra].map(k=>({key:k,...sum(m[k]||[])}));
+      return {rows,total:sum(all)};
     };
-    const patients=new Set(live.map(o=>o.personId||('nome:'+normKey(o.patientName))).filter(k=>k&&k!=='nome:'));
-    const pending=live.filter(isOpen);
-    const late=live.filter(o=>deadlineStatus(o,T)==='Atrasado');
+    const patients=new Set(all.map(o=>o.personId||('nome:'+normKey(o.patientName))).filter(k=>k&&k!=='nome:'));
+    const pending=all.filter(isOpen);
+    const late=all.filter(o=>deadlineStatus(o,T)==='Atrasado');
     const urgentOpen=pending.filter(o=>o.priority==='Urgente');
-    const received=live.filter(countsAsCost);
+    const received=all.filter(countsAsCost);
     return {
       today:T,
-      ...sum(live),
+      ...sum(all),
       patients:patients.size,
       pending:sum(pending),
       late:sum(late),
       urgentOpen:sum(urgentOpen),
       received:sum(received),
-      byStatus:by(all,'status',STATUSES),
-      byPriority:by(live,'priority',PRIORITIES),
-      byType:by(live,'type'),
-      byManufacturer:by(live,'manufacturer'),
-      byDeadline:by(live.map(o=>({...o,_dl:deadlineStatus(o,T)})),'_dl',DEADLINES)
+      byStatus:by('status',STATUSES),
+      byPriority:by('priority',PRIORITIES),
+      byType:by('type',L.types||TYPES),
+      byManufacturer:by('manufacturer',L.manufacturers||MANUFACTURERS),
+      byDeadline:(()=>{ const m={}; all.forEach(o=>{ const k=deadlineStatus(o,T); (m[k]=m[k]||[]).push(o); }); return {rows:DEADLINES.map(k=>({key:k,...sum(m[k]||[])})),total:sum(all)}; })()
     };
   }
 
@@ -342,6 +404,27 @@
   function mergeSignature(o){
     if(!o) return '';
     return ['cp',o.personId||normKey(o.patientName),normKey(o.type),normKey(o.ref),o.requestedAt||o.createdAt||'',Number(o.qty)||0,Number(o.unitPrice||0).toFixed(2)].join('|');
+  }
+
+  /**
+   * Agrupa grafias do mesmo nome ("Cremer" e "Dental Cremer"; "SIN" e "SIN "): um texto contido no outro
+   * (palavra inteira, 4+ letras) ou até 1 letra de diferença. Devolve {texto: nome escolhido (o mais longo)}.
+   */
+  function clusterNames(values){
+    const uniq=[...new Set((values||[]).map(cleanText).filter(Boolean))];
+    const words=t=>t.split(/[^\p{L}\p{N}]+/u).map(normKey).filter(Boolean);
+    const parent={}; uniq.forEach(u=>parent[u]=u);
+    const find=u=>parent[u]===u?u:(parent[u]=find(parent[u]));
+    for(let i=0;i<uniq.length;i++) for(let j=i+1;j<uniq.length;j++){
+      const a=uniq[i], b=uniq[j], ka=normKey(a), kb=normKey(b);
+      const wa=words(a), wb=words(b);
+      const contained=(x,y)=>x.length>=1&&x.every(w=>y.includes(w))&&x.join('').length>=4;
+      if(ka===kb||contained(wa,wb)||contained(wb,wa)||(Math.min(ka.length,kb.length)>=5&&levenshtein(ka,kb)<=1)) parent[find(a)]=find(b);
+    }
+    const groups={}; uniq.forEach(u=>{ (groups[find(u)]=groups[find(u)]||[]).push(u); });
+    const out={};
+    Object.values(groups).forEach(g=>{ const best=g.slice().sort((x,y)=>y.length-x.length||x.localeCompare(y))[0]; g.forEach(u=>{ out[u]=best; }); });
+    return out;
   }
 
   /* ---------- Importação da planilha ---------- */
@@ -354,12 +437,12 @@
     ['type',['tipo de componente','tipo','componente']],
     ['manufacturer',['fabricante','marca']],
     ['connection',['conexao / plataforma','conexao','plataforma','conexao/plataforma']],
-    ['ref',['referencia','ref','codigo','cod','cod fabricante']],
+    ['ref',['referencia (cod.)','referencia','ref','codigo','cod','cod fabricante']],
     ['description',['descricao','descrição','produto']],
     ['diameter',['o (mm)','ø (mm)','diametro','ø','o mm','diametro (mm)']],
-    ['transmucosal',['transmucoso (mm)','transmucoso','altura transmucosa','cinta']],
+    ['transmucosal',['transmuc. (mm)','transmuc','transmucoso (mm)','transmucoso','altura transmucosa','cinta']],
     ['qty',['qtd','quantidade','qtde','qt']],
-    ['unitPrice',['valor unitario','valor unit','preco unitario','valor','preco']],
+    ['unitPrice',['valor unit.','valor unitario','valor unit','preco unitario','valor','preco']],
     ['total',['total','valor total']],
     ['supplier',['fornecedor','distribuidor','loja']],
     ['expectedAt',['prev. entrega','prev entrega','previsao de entrega','previsao','prazo']],
@@ -368,7 +451,8 @@
     ['status',['status']],
     ['priority',['prioridade']],
     ['clinic',['clinica','clínica','consultorio']],
-    ['notes',['obs','obs.','observacao','observacoes','notas']]
+    ['notes',['obs','obs.','observacao','observacoes','notas']],
+    ['tag',['etiqueta','etapa','marcador','sinal']]
   ];
   /** Sugere o mapeamento coluna → campo pelos títulos (cabeçalho). Devolve {campo: índice}. */
   function guessMapping(headers){
@@ -376,16 +460,22 @@
     const map={}; const used=new Set();
     IMPORT_FIELDS.forEach(([field,names])=>{
       const keys=names.map(normKey);
-      let idx=H.findIndex((h,i)=>!used.has(i)&&keys.includes(h));
+      let idx=H.findIndex((h,i)=>!used.has(i)&&h&&keys.includes(h));
       if(idx<0) idx=H.findIndex((h,i)=>!used.has(i)&&h&&keys.some(k=>k.length>=4&&h.startsWith(k)));
       if(idx>=0){ map[field]=idx; used.add(idx); }
     });
+    // 1ª coluna sem título, logo antes da Data solic.: etiquetas coloridas (LAB, SCAN, REESCAN, RETRAB)
+    if(map.tag==null&&map.requestedAt>0&&!H[map.requestedAt-1]&&!used.has(map.requestedAt-1)) map.tag=map.requestedAt-1;
     return map;
   }
   /** Linha da planilha → rascunho de registro + problemas encontrados (não descarta a linha). */
-  function draftFromRow(row,map,lists){
+  /**
+   * @param fillsRow cores de fundo da linha (RGB do Excel, mesma ordem das colunas) — etiqueta da 1ª coluna e OBS destacada.
+   */
+  function draftFromRow(row,map,lists,fillsRow){
     const L=ensureLists(lists);
     const get=f=>map[f]==null?'':row[map[f]];
+    const fillOf=f=>map[f]==null||!fillsRow?'':(fillsRow[map[f]]||'');
     const issues=[];
     const fix=(field,v,list,label)=>{
       const raw=cleanText(v); if(!raw) return {value:'',changed:false};
@@ -417,11 +507,12 @@
       requestedAt:parseDate(get('requestedAt')),
       patientName:cleanText(get('patientName')),
       teeth:parseTeeth(get('teeth')),
+      teethText:cleanText(get('teeth')),
       type:fix('type',get('type'),L.types,'Tipo').value,
       manufacturer:fix('manufacturer',get('manufacturer'),L.manufacturers,'Fabricante').value,
       connection:fix('connection',connClean,L.connections,'Conexão').value,
       antiRotational:ar,
-      ref:cleanText(get('ref')),
+      ref:formatRef(get('ref')),
       description:cleanText(get('description')),
       diameter:get('diameter')===''?'':(Number(String(get('diameter')).replace(',','.'))||''),
       transmucosal:get('transmucosal')===''?'':(Number(String(get('transmucosal')).replace(',','.'))||''),
@@ -432,11 +523,18 @@
       status,
       priority:prC.match==='none'?'Normal':prC.value,
       clinicText:cleanText(get('clinic')),
-      notes:cleanText(get('notes'))
+      notes:cleanText(get('notes')),
+      notesHighlight:!!cleanText(get('notes'))&&!!tagColorFromRgb(fillOf('notes')),
+      tag:cleanText(get('tag')).toUpperCase(),
+      tagColor:tagColorFromRgb(fillOf('tag'))
     };
+    if(d.tag&&!d.tagColor&&TAG_DEFAULT_COLOR[d.tag]) d.tagColor=TAG_DEFAULT_COLOR[d.tag];
     if(!d.patientName) issues.push({field:'patientName',level:'error',msg:'Linha sem paciente'});
     if(!d.type&&!d.description&&!d.ref) issues.push({field:'type',level:'error',msg:'Linha sem componente (tipo, descrição ou referência)'});
-    if(tot&&Math.abs(round2(qty*d.unitPrice)-round2(tot))>0.02) issues.push({field:'total',level:'unify',msg:`Total da planilha ${tot.toFixed(2)} ≠ Qtd × Valor ${round2(qty*d.unitPrice).toFixed(2)} (vale Qtd × Valor)`});
+    if(tot&&Math.abs(round2(qty*d.unitPrice)-round2(tot))>0.02){
+      d.totalOverride=round2(tot);
+      issues.push({field:'total',level:'unify',msg:`Total digitado na planilha ${tot.toFixed(2).replace('.',',')} (Qtd × Valor = ${round2(qty*d.unitPrice).toFixed(2).replace('.',',')}): mantido como na planilha`});
+    }
     return {draft:d,issues};
   }
   /** Linha totalmente vazia (ou só com o Nº automático / fórmulas sem dado)? */
@@ -447,8 +545,9 @@
 
   const api={
     TYPES,MANUFACTURERS,CONNECTIONS,STATUSES,PRIORITIES,DEADLINES,MULTI_TEETH,DEFAULT_ALIASES,IMPORT_FIELDS,
+    TAGS,TAG_COLORS,TAG_DEFAULT_COLOR,LISTS_VERSION,STATUS_STYLE,formatRef,tagColorFromRgb,clusterNames,
     cleanText,normKey,todaySP,defaultLists,ensureLists,canonical,similarIn,parseTeeth,teethLabel,parseMoney,parseDate,
-    total,isOpen,countsAsCost,isSingleUse,deadlineStatus,daysLate,normalizeOrder,transition,sameCase,implantBrandOf,
+    total,hasTotalOverride,isOpen,countsAsCost,isSingleUse,deadlineStatus,daysLate,normalizeOrder,transition,sameCase,implantBrandOf,
     validateCase,warningsById,costByPatient,filterOrders,sortByDeadline,summary,mergeSignature,
     guessMapping,draftFromRow,isBlankRow
   };

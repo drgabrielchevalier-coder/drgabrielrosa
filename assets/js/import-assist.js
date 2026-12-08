@@ -908,18 +908,22 @@
   /** Todas as abas da planilha como matriz (linhas × colunas), para quem precisa escolher aba e linha de títulos. */
   async function readWorkbook(buf) {
     const XLSX = await loadXlsxLib();
-    const wb = XLSX.read(buf, { type: 'array', cellDates: false });
+    const wb = XLSX.read(buf, { type: 'array', cellDates: false, cellStyles: true });
     // Datas viram número de série (sem ambiguidade dia/mês); o resto mantém o texto exibido
     // (ex.: referência "126.140" não perde o zero).
     return wb.SheetNames.map((name) => {
       const sh = wb.Sheets[name];
-      if (!sh || !sh['!ref']) return { name, aoa: [] };
+      if (!sh || !sh['!ref']) return { name, aoa: [], fills: [] };
       const R = XLSX.utils.decode_range(sh['!ref']);
       const aoa = [];
+      const fills = []; // cor de fundo (RGB) de cada célula — etiquetas coloridas e destaques
       for (let r = R.s.r; r <= Math.min(R.e.r, R.s.r + 20000); r++) {
         const row = [];
+        const frow = [];
         for (let c = R.s.c; c <= Math.min(R.e.c, R.s.c + 80); c++) {
           const cell = sh[XLSX.utils.encode_cell({ r, c })];
+          const st = cell && cell.s;
+          frow.push(st && st.patternType === 'solid' && st.fgColor && st.fgColor.rgb ? String(st.fgColor.rgb) : '');
           if (!cell) { row.push(''); continue; }
           const isDate = cell.t === 'd' || (cell.t === 'n' && cell.z && XLSX.SSF.is_date(cell.z));
           if (isDate) row.push(cell.t === 'd' ? cell.v : Number(cell.v));
@@ -928,8 +932,9 @@
           else row.push(cell.w != null ? cell.w : cell.v);
         }
         aoa.push(row);
+        fills.push(frow);
       }
-      return { name, aoa };
+      return { name, aoa, fills };
     });
   }
 
