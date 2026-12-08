@@ -111,6 +111,7 @@ window.CHEVALIER_CSRF=<?= json_encode($chevalierCsrf, JSON_HEX_TAG|JSON_HEX_AMP|
         <div class="nav-items" id="navItems-protese" role="group" aria-labelledby="navLabel-protese">
           <button type="button" class="nav-btn" data-page="trabalhos" title="Trabalhos"><span class="nav-icon" aria-hidden="true">♙</span><span class="nav-btn-label">Trabalhos</span> <span class="nav-badge" id="badgeProtese">0</span></button>
           <button type="button" class="nav-btn" data-page="protese" title="Fluxo de produção"><span class="nav-icon" aria-hidden="true">⌁</span><span class="nav-btn-label">Fluxo de produção</span></button>
+          <button type="button" class="nav-btn" data-page="componentes" title="Componentes de implante"><span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-btn-label">Componentes de implante</span> <span class="nav-badge" id="badgeComponentes" hidden>0</span></button>
           <button type="button" class="nav-btn" data-page="entregas" title="Entregas"><span class="nav-icon" aria-hidden="true">◷</span><span class="nav-btn-label">Entregas</span></button>
           <button type="button" class="nav-btn" data-page="timeline" title="Timeline"><span class="nav-icon" aria-hidden="true">≋</span><span class="nav-btn-label">Timeline</span></button>
           <button type="button" class="nav-btn" data-page="consulta" title="Consulta por código"><span class="nav-icon" aria-hidden="true">⌕</span><span class="nav-btn-label">Consulta por código</span></button>
@@ -224,6 +225,18 @@ window.CHEVALIER_CSRF=<?= json_encode($chevalierCsrf, JSON_HEX_TAG|JSON_HEX_AMP|
               </div>
             </div>
             <div class="block-body" id="weeklyDrawCard"></div>
+          </section>
+
+          <section class="block" id="compDashBlock" hidden>
+            <div class="block-head">
+              <div class="step" aria-hidden="true">⚙</div>
+              <div>
+                <h3>Componentes de implante</h3>
+                <p>Pedidos atrasados e urgentes em aberto.</p>
+              </div>
+              <div class="right"><button type="button" class="btn small" onclick="go('componentes')">Abrir</button></div>
+            </div>
+            <div class="block-body" id="compDashCard"></div>
           </section>
 
           <section class="block">
@@ -620,6 +633,18 @@ window.CHEVALIER_CSRF=<?= json_encode($chevalierCsrf, JSON_HEX_TAG|JSON_HEX_AMP|
       </section>
 
       <!-- ENTREGAS -->
+      <section class="page" id="page-componentes">
+        <div class="page-head">
+          <div><h2>Componentes de implante</h2><p>Ti-Bases, scan bodies, pilares, análogos e mini pilares pedidos para cada paciente: prazo, status e custo do caso.</p></div>
+          <div class="page-actions">
+            <button class="btn" onclick="openComponentListsModal()" title="Tipos, fabricantes, conexões e fornecedores">⚙ Listas</button>
+            <button class="btn" onclick="openImportSpreadsheetModal('components')" title="Planilha Controle de Componentes (XLSX/CSV)">⇪ Importar planilha</button>
+            <button class="btn primary" onclick="openComponentOrderModal()">＋ Novo componente</button>
+          </div>
+        </div>
+        <div class="flow" id="componentesBody"></div>
+      </section>
+
       <section class="page" id="page-entregas">
         <div class="page-head">
           <div><h2>Agenda de entregas</h2><p>Trabalhos prontos, provas e prazos dos próximos 14 dias.</p></div>
@@ -1174,7 +1199,9 @@ window.CHEVALIER_CSRF=<?= json_encode($chevalierCsrf, JSON_HEX_TAG|JSON_HEX_AMP|
 <script src="<?= chevalier_asset_url('assets/js/nfe-stock.js') ?>"></script>
 <script src="<?= chevalier_asset_url('assets/js/cost-link.js') ?>"></script>
 <script src="<?= chevalier_asset_url('assets/js/batch-receive.js') ?>"></script>
+<script src="<?= chevalier_asset_url('assets/js/component-orders.js') ?>"></script>
 <script src="<?= chevalier_asset_url('assets/js/app.js') ?>"></script>
+<script src="<?= chevalier_asset_url('assets/js/component-orders-ui.js') ?>"></script>
 <script src="<?= chevalier_asset_url('assets/js/import-assist.js') ?>"></script>
 <script src="<?= chevalier_asset_url('assets/js/update-manager.js') ?>" defer></script>
 </body>
