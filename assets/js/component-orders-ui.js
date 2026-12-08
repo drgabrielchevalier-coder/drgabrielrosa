@@ -27,9 +27,19 @@
     return opts(all,sel,empty)+'<option value="__add__">＋ Adicionar à lista…</option>';
   }
 
-  const STATUS_CLS={'A solicitar':'b-gray','Solicitado':'b-blue','Em trânsito':'b-amber','Recebido':'b-green','Instalado':'b-green','Cancelado':'b-red'};
   const DL_CLS={'Atrasado':'b-red','No prazo':'b-blue','Entregue':'b-green','Sem previsão':'b-gray','—':'b-gray'};
   const chip=(txt,cls)=>`<span class="badge ${cls}">${esc(txt)}</span>`;
+  /** Cores da planilha (status e prioridade Urgente). */
+  function styleOf(v){ const s=C().STATUS_STYLE[v]; return s?`background:${s.bg};color:${s.fg}`:''; }
+  const statusChip=v=>`<span class="comp-pill" style="${styleOf(v)}">${esc(v||'—')}</span>`;
+  /** Etiqueta da 1ª coluna (LAB, SCAN, REESCAN, RETRAB ou só a cor). */
+  function tagStyle(o){
+    const hex=C().TAG_COLORS[o.tagColor||C().TAG_DEFAULT_COLOR[o.tag]||'']; if(!hex) return '';
+    return `background:${hex};color:${o.tagColor==='amarelo'?'#3b2a00':'#fff'}`;
+  }
+  const TAG_LABEL={verde:'Verde',amarelo:'Amarelo',vermelho:'Vermelho',roxo:'Roxo',azul:'Azul'};
+  function clinicLabel(o){ return o.clinicLabel||String(clinic(o.clinicId)?.name||'').split(/\s+/)[0].toUpperCase()||'—'; }
+  const num=v=>v===''||v==null?'':String(v).replace('.',',');
 
   /** Custo de componentes nos tratamentos com "usar componentes lançados" ligado. */
   function syncComponentCosts(){
@@ -45,7 +55,7 @@
   function componentsSumFor(patientId){ return C()?(C().costByPatient(ensureOrders())[patientId]||0):0; }
   function componentsCountFor(patientId){ return ensureOrders().filter(o=>o.patientId===patientId&&o.status!=='Cancelado').length; }
 
-  /* ---------------- Página ---------------- */
+  /* ---------------- Página (abas iguais às da planilha) ---------------- */
   function renderComponents(){
     const box=document.getElementById('componentesBody');
     updateComponentsBadge();
@@ -53,10 +63,11 @@
     if(!box) return;
     if(!C()){ box.innerHTML='<div class="empty">Módulo de componentes não carregou. Atualize a página.</div>'; return; }
     const u=ui();
-    const tabs=`<div class="view-toggle comp-tabs" role="tablist">
-      <button type="button" class="view-tab ${u.tab==='lista'?'active':''}" onclick="setComponentsTab('lista')">Pedidos</button>
-      <button type="button" class="view-tab ${u.tab==='painel'?'active':''}" onclick="setComponentsTab('painel')">Painel</button></div>`;
+    if(u.tab==='lista') u.tab='solicitacoes';
+    const tab=(id,label)=>`<button type="button" class="view-tab ${u.tab===id?'active':''}" onclick="setComponentsTab('${id}')">${label}</button>`;
+    const tabs=`<div class="view-toggle comp-tabs" role="tablist">${tab('painel','Painel')}${tab('solicitacoes','Solicitações')}${tab('listas','Listas')}</div>`;
     if(u.tab==='painel'){ box.innerHTML=tabs+'<div id="compPanelBox"></div>'; renderComponentsPanel(); return; }
+    if(u.tab==='listas'){ box.innerHTML=tabs+componentListsHtml(); return; }
     const L=lists(), f=u.f;
     const people=[...new Set(ensureOrders().map(o=>o.personId).filter(Boolean))].map(id=>personById(id)).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name,'pt-BR'));
     box.innerHTML=tabs+`
@@ -78,26 +89,71 @@
     renderComponentsList();
   }
 
+  /** Mesma ordem da planilha: data da solicitação, depois a linha de origem / ordem de lançamento. */
+  function sheetOrder(list){
+    const idx=new Map(ensureOrders().map((o,i)=>[o.id,i]));
+    return list.slice().sort((a,b)=>{
+      const da=a.requestedAt||a.createdAt||'', db=b.requestedAt||b.createdAt||'';
+      if(da!==db) return da<db?-1:1;
+      const la=Number(a.importLine)||0, lb=Number(b.importLine)||0;
+      if(la!==lb) return la-lb;
+      return (idx.get(b.id)||0)-(idx.get(a.id)||0); // lançados depois ficam embaixo
+    });
+  }
   function filtered(){
     const u=ui();
-    return C().sortByDeadline(C().filterOrders(ensureOrders(),u.f,today(),{nameOf:personName}),today());
+    return sheetOrder(C().filterOrders(ensureOrders(),u.f,today(),{nameOf:personName}));
   }
 
-  function componentCell(o,warn){
-    const bits=[o.manufacturer,[o.connection,o.antiRotational===true?'AR':o.antiRotational===false?'rotacional':''].filter(Boolean).join(' '),o.ref?`ref ${o.ref}`:'',o.diameter!==''&&o.diameter!=null?`Ø ${o.diameter}`:'',o.transmucosal!==''&&o.transmucosal!=null?`TM ${o.transmucosal}`:''].filter(Boolean);
-    const w=(warn||[]).filter(x=>x.level!=='info');
-    const single=C().isSingleUse(o)?' <span class="badge b-purple" title="Proibido reprocessar">uso único</span>':'';
-    return `<strong>${esc(o.type||'—')}</strong>${single}${w.length?` <span class="comp-warn" title="${esc(w.map(x=>x.msg).join('\n'))}">⚠</span>`:''}
-      <span class="cell-sub">${esc(bits.join(' · '))}</span>${o.description?`<span class="cell-sub">${esc(o.description)}</span>`:''}`;
-  }
   function deadlineCell(o,T){
     const d=C().deadlineStatus(o,T);
     const late=C().daysLate(o,T);
     return `${chip(late?`Atrasado ${late}d`:d,DL_CLS[d])}<span class="cell-sub">${o.receivedAt?'receb. '+fmtDate(o.receivedAt):o.expectedAt?'prev. '+fmtDate(o.expectedAt):''}</span>`;
   }
-  function quickSelect(o){
-    const next=C().STATUSES.filter(s=>s!==o.status);
-    return `<select class="select small comp-quick" aria-label="Mudar status" onchange="componentQuickStatus('${esc(o.id)}',this.value);this.value=''"><option value="">Mudar status…</option>${next.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('')}</select>`;
+  /** Status / Prioridade na própria célula, com as cores da planilha (como o menu suspenso do Excel). */
+  function statusSelect(o){
+    return `<select class="comp-cellsel" style="${styleOf(o.status)}" aria-label="Status" onchange="componentQuickStatus('${esc(o.id)}',this.value)">${C().STATUSES.map(s=>`<option ${s===o.status?'selected':''}>${esc(s)}</option>`).join('')}</select>`;
+  }
+  function prioritySelect(o){
+    return `<select class="comp-cellsel" style="${styleOf(o.priority)}" aria-label="Prioridade" onchange="componentQuickPriority('${esc(o.id)}',this.value)">${C().PRIORITIES.map(s=>`<option ${s===o.priority?'selected':''}>${esc(s)}</option>`).join('')}</select>`;
+  }
+
+  /** Colunas da aba Solicitações, na mesma ordem e com os mesmos títulos. */
+  const SHEET_COLS=[
+    ['tag',''],['date','Data solic.'],['pac','Paciente'],['dente','Dente'],['tipo','Tipo de componente'],['fab','Fabricante'],
+    ['con','Conexão / Plataforma'],['ref','Referência (cód.)'],['desc','Descrição'],['diam','Ø (mm)'],['tm','Transmuc. (mm)'],
+    ['qtd','Qtd'],['unit','Valor unit.'],['total','Total'],['forn','Fornecedor'],['status','Status'],['prio','Prioridade'],
+    ['clin','CLINICA'],['obs','OBS'],['prev','Prev. entrega'],['prazo','Situação do prazo'],['acao','']
+  ];
+  function sheetRow(o,T,warn){
+    const cancel=o.status==='Cancelado';
+    const w=(warn||[]).filter(x=>x.level!=='info');
+    const con=[o.connection,o.antiRotational===true?'AR':o.antiRotational===false?'rotacional':''].filter(Boolean).join(' ');
+    const tag=`<td class="c-tag" style="${tagStyle(o)}">${esc(o.tag||'')}</td>`;
+    const cells={
+      date:fmtDate(o.requestedAt||o.createdAt),
+      pac:`<strong>${esc(personName(o))}</strong>`,
+      dente:esc(o.teethText||(o.teeth||[]).join(', ')),
+      tipo:`${esc(o.type||'')}${w.length?` <span class="comp-warn" title="${esc(w.map(x=>x.msg).join('\n'))}">⚠</span>`:''}${C().isSingleUse(o)?' <span class="comp-single" title="Transfer Digital Singular: uso único, proibido reprocessar">uso único</span>':''}`,
+      fab:esc(o.manufacturer||''),
+      con:esc(con),
+      ref:esc(C().formatRef(o.ref)),
+      desc:esc(o.description||''),
+      diam:esc(num(o.diameter)),
+      tm:esc(num(o.transmucosal)),
+      qtd:String(o.qty||0),
+      unit:brl.format(Number(o.unitPrice)||0),
+      total:`<strong>${brl.format(C().total(o))}</strong>`,
+      forn:esc(o.supplier||''),
+      status:statusSelect(o),
+      prio:prioritySelect(o),
+      clin:esc(clinicLabel(o)),
+      obs:o.notes?`<span class="${o.notesHighlight?'comp-obs-hl':''}">${esc(o.notes)}</span>`:'',
+      prev:o.expectedAt?fmtDate(o.expectedAt):'',
+      prazo:cancel?'—':deadlineCell(o,T),
+      acao:`<button type="button" class="comp-edit" title="Editar" aria-label="Editar" onclick="openComponentOrderModal('${esc(o.id)}')">✎</button>`
+    };
+    return `<tr class="${cancel?'comp-row-cancel':''}">${tag}${SHEET_COLS.slice(1).map(([k])=>`<td class="c-${k}">${cells[k]}</td>`).join('')}</tr>`;
   }
 
   function renderComponentsList(){
@@ -111,57 +167,85 @@
       box.innerHTML=`<div class="card"><div class="empty">Nenhum componente lançado ainda. Use <strong>＋ Novo componente</strong> ou <strong>⇪ Importar planilha</strong> para trazer a planilha atual.</div></div>`;
       return;
     }
-    box.innerHTML=`<div class="card"><div class="table-wrap"><table class="comp-table">
-      <thead><tr><th>Solic.</th><th>Paciente</th><th>Dente</th><th>Componente</th><th>Qtd</th><th>Total</th><th>Fornecedor</th><th>Prazo</th><th>Status</th><th></th></tr></thead>
-      <tbody>${list.map(o=>{
-        const t=treatment(o.patientId);
-        return `<tr class="${o.status==='Cancelado'?'comp-cancel':''}">
-          ${td('Solic.',fmtDate(o.requestedAt||o.createdAt))}
-          ${td('Paciente',`<strong>${esc(personName(o))}</strong><span class="cell-sub">${esc(clinic(o.clinicId).name)}${t?' · '+esc(patientProcedureLabel(t)):''}</span>`)}
-          ${td('Dente',esc(C().teethLabel(o.teeth)))}
-          ${td('Componente',componentCell(o,warn[o.id]))}
-          ${td('Qtd',String(o.qty||0))}
-          ${td('Total',`<strong>${brl.format(C().total(o))}</strong><span class="cell-sub">${brl.format(Number(o.unitPrice)||0)} un.</span>`)}
-          ${td('Fornecedor',esc(o.supplier||'—'))}
-          ${td('Prazo',deadlineCell(o,T))}
-          ${td('Status',`${chip(o.status,STATUS_CLS[o.status]||'b-gray')}${o.priority&&o.priority!=='Normal'?' '+chip(o.priority,o.priority==='Urgente'?'b-red':'b-blue'):''}`)}
-          <td class="actions-cell"><div class="row-actions">${quickSelect(o)}<button type="button" class="btn small" onclick="openComponentOrderModal('${esc(o.id)}')">Editar</button></div></td>
-        </tr>`;}).join('')||'<tr><td colspan="10"><div class="empty">Nenhum componente com esses filtros.</div></td></tr>'}</tbody>
-      <tfoot><tr><td colspan="10" class="comp-foot">${list.length} de ${all} itens · <strong>${s.items}</strong> ativos · <strong>${s.pieces}</strong> peças · <strong>${brl.format(s.value)}</strong>${s.late.items?` · <span class="comp-late">${s.late.items} atrasado(s)</span>`:''}</td></tr></tfoot>
-    </table></div></div>`;
+    box.innerHTML=`<div class="comp-sheet-wrap"><table class="comp-sheet">
+      <thead><tr>${SHEET_COLS.map(([k,l])=>`<th class="c-${k}">${esc(l)}</th>`).join('')}</tr></thead>
+      <tbody>${list.map(o=>sheetRow(o,T,warn[o.id])).join('')||`<tr><td colspan="${SHEET_COLS.length}"><div class="empty">Nenhum componente com esses filtros.</div></td></tr>`}</tbody>
+    </table></div>
+    <p class="comp-foot">${list.length} de ${all} itens · <strong>${s.pieces}</strong> peças · <strong>${brl.format(s.value)}</strong>${s.late.items?` · <span class="comp-late">${s.late.items} atrasado(s)</span>`:''} · “Prev. entrega” e “Situação do prazo” são do sistema (não existem na planilha).</p>`;
   }
 
-  function breakdownTable(title,rows){
-    return `<div class="card comp-break"><h4>${esc(title)}</h4><div class="table-wrap"><table>
-      <thead><tr><th>${esc(title.replace(/^Por /,''))}</th><th>Itens</th><th>Peças</th><th>Valor</th></tr></thead>
-      <tbody>${rows.map(r=>`<tr>${td('Item',esc(r.key))}${td('Itens',String(r.items))}${td('Peças',String(r.pieces))}${td('Valor',brl.format(r.value))}</tr>`).join('')||'<tr><td colspan="4"><div class="empty">—</div></td></tr>'}</tbody></table></div></div>`;
+  /** Tabela do Painel: Classificação | Itens | Peças | Valor, todas as linhas e o TOTAL. */
+  function panelTable(title,b){
+    const row=r=>`<tr><td>${esc(r.key)}</td><td class="n">${r.items}</td><td class="n">${r.pieces}</td><td class="n">${brl.format(r.value)}</td></tr>`;
+    return `<div class="comp-ptable"><div class="comp-ptitle">${esc(title)}</div><table class="comp-sheet comp-panel-table">
+      <thead><tr><th>Classificação</th><th class="n">Itens</th><th class="n">Peças</th><th class="n">Valor</th></tr></thead>
+      <tbody>${b.rows.map(row).join('')}</tbody>
+      <tfoot><tr><td>TOTAL</td><td class="n">${b.total.items}</td><td class="n">${b.total.pieces}</td><td class="n">${brl.format(b.total.value)}</td></tr></tfoot></table></div>`;
+  }
+  /** Gráfico de colunas "Itens por status" (eixos Status × Itens), como na planilha. */
+  function statusChart(rows){
+    const W=560,H=300,pl=44,pr=14,pt=40,pb=62;
+    const max=Math.max(1,...rows.map(r=>r.items));
+    const step=max<=5?1:max<=10?2:max<=25?5:Math.ceil(max/50)*10;
+    const top=Math.ceil(max/step)*step;
+    const iw=W-pl-pr, ih=H-pt-pb, bw=iw/rows.length;
+    const y=v=>pt+ih-(v/top)*ih;
+    let grid='';
+    for(let v=0;v<=top;v+=step) grid+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" class="g"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+    const bars=rows.map((r,i)=>{ const x=pl+i*bw+bw*0.18, w=bw*0.64, h=(r.items/top)*ih;
+      return `<rect x="${x.toFixed(1)}" y="${y(r.items).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0,h).toFixed(1)}" fill="#21698F"><title>${esc(r.key)}: ${r.items} itens</title></rect>
+        <text x="${(pl+i*bw+bw/2).toFixed(1)}" y="${pt+ih+16}" text-anchor="middle">${esc(r.key)}</text>`; }).join('');
+    return `<div class="comp-chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Itens por status">
+      <text x="${W/2}" y="22" text-anchor="middle" class="t">Itens por status</text>
+      ${grid}${bars}
+      <text x="${pl+iw/2}" y="${H-14}" text-anchor="middle" class="a">Status</text>
+      <text transform="translate(12 ${pt+ih/2}) rotate(-90)" text-anchor="middle" class="a">Itens</text>
+    </svg></div>`;
   }
   function renderComponentsPanel(){
     const box=document.getElementById('compPanelBox'); if(!box) return;
     const u=ui();
     const list=C().filterOrders(ensureOrders(),{clinicId:u.f.clinicId||''},today());
-    const s=C().summary(list,today());
-    const kpi=(label,val,sub,cls='')=>`<div class="kpi ${cls}"><div class="label">${label}</div><div class="value">${val}</div>${sub?`<div class="delta">${sub}</div>`:''}</div>`;
+    const s=C().summary(list,today(),lists());
+    const kpi=(label,val,cls='')=>`<div class="comp-kpi ${cls}"><div class="l">${label}</div><div class="v">${val}</div></div>`;
     box.innerHTML=`
-      <div class="toolbar comp-filters"><select class="select" onchange="setComponentsFilter('clinicId',this.value)"><option value="">Todas as clínicas</option>${clinicOptions(u.f.clinicId||'')}</select>
-        <span class="cell-sub">Calculado a partir dos registros (cancelados ficam fora dos totais).</span></div>
-      <div class="grid kpi-grid comp-kpis">
-        ${kpi('Itens registrados',s.items)}
-        ${kpi('Peças',s.pieces)}
-        ${kpi('Pacientes envolvidos',s.patients)}
-        ${kpi('Valor total',brl.format(s.value))}
-        ${kpi('Pendentes de entrega',s.pending.items,brl.format(s.pending.value))}
-        ${kpi('Atrasados',s.late.items,brl.format(s.late.value),s.late.items?'kpi-warn':'')}
-        ${kpi('Urgentes em aberto',s.urgentOpen.items,brl.format(s.urgentOpen.value),s.urgentOpen.items?'kpi-warn':'')}
-        ${kpi('Valor já recebido',brl.format(s.received.value),`${s.received.items} itens`)}
-      </div>
-      <div class="grid comp-breaks">
-        ${breakdownTable('Por status',s.byStatus)}
-        ${breakdownTable('Por situação do prazo',s.byDeadline)}
-        ${breakdownTable('Por prioridade',s.byPriority)}
-        ${breakdownTable('Por fabricante',s.byManufacturer)}
-        ${breakdownTable('Por tipo',s.byType)}
+      <div class="comp-panel">
+        <div class="comp-panel-title">PAINEL DE ACOMPANHAMENTO</div>
+        <div class="comp-panel-sub">Todos os números são calculados a partir da aba Solicitações · atualizam sozinhos
+          <select class="select small" onchange="setComponentsFilter('clinicId',this.value)"><option value="">Todas as clínicas</option>${clinicOptions(u.f.clinicId||'')}</select></div>
+        <div class="comp-kpis">
+          ${kpi('ITENS REGISTRADOS',s.items)}
+          ${kpi('PEÇAS SOLICITADAS',s.pieces)}
+          ${kpi('PACIENTES ENVOLVIDOS',s.patients)}
+          ${kpi('VALOR TOTAL',brl.format(s.value))}
+          ${kpi('PENDENTES DE ENTREGA',s.pending.items)}
+          ${kpi('ITENS ATRASADOS',s.late.items,s.late.items?'warn':'')}
+          ${kpi('URGENTES EM ABERTO',s.urgentOpen.items,s.urgentOpen.items?'warn':'')}
+          ${kpi('VALOR JÁ RECEBIDO',brl.format(s.received.value))}
+        </div>
+        <div class="comp-panel-grid">
+          <div class="comp-panel-tables">
+            ${panelTable('POR STATUS',s.byStatus)}
+            ${panelTable('POR PRIORIDADE',s.byPriority)}
+            ${panelTable('POR TIPO DE COMPONENTE',s.byType)}
+            ${panelTable('POR FABRICANTE',s.byManufacturer)}
+          </div>
+          <div class="comp-panel-side">${statusChart(s.byStatus.rows)}</div>
+        </div>
       </div>`;
+  }
+
+  /** Aba Listas: as mesmas colunas de apoio da planilha. */
+  function componentListsHtml(){
+    const L=lists();
+    const cols=[['Tipo de componente',L.types],['Fabricante',L.manufacturers],['Conexão / Plataforma',L.connections],['Status',C().STATUSES],['Prioridade',C().PRIORITIES],['Fornecedor',L.suppliers],['Etiqueta',L.tags||C().TAGS]];
+    const n=Math.max(...cols.map(c=>c[1].length));
+    return `<div class="comp-panel-sub comp-lists-head">LISTAS DE APOIO · edite livremente: as colunas abaixo alimentam os menus da aba Solicitações
+        <button type="button" class="btn small" onclick="openComponentListsModal()">⚙ Editar listas</button></div>
+      <div class="comp-sheet-wrap"><table class="comp-sheet comp-lists">
+        <thead><tr>${cols.map(c=>`<th>${esc(c[0])}</th>`).join('')}</tr></thead>
+        <tbody>${Array.from({length:n},(_,i)=>`<tr>${cols.map(c=>`<td>${c[0]==='Status'||(c[0]==='Prioridade'&&c[1][i]==='Urgente')?(c[1][i]?statusChip(c[1][i]):''):c[0]==='Etiqueta'&&c[1][i]?`<span class="comp-tagchip" style="${tagStyle({tag:c[1][i]})}">${esc(c[1][i])}</span>`:esc(c[1][i]||'')}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table></div>`;
   }
 
   function renderComponentsDash(){
@@ -229,26 +313,29 @@
         <div class="field"><label>Paciente (cadastro)</label><select class="select" id="coPerson" onchange="compFormPersonChanged()">${personOpts(o.clinicId,o.personId)}</select>
           <input class="input" id="coNewName" placeholder="Nome completo do novo paciente" hidden style="margin-top:6px"></div>
         <div class="field"><label>Tratamento (soma o custo)</label><select class="select" id="coTreatment">${treatmentOpts(o.personId,o.patientId)}</select></div>
-        <div class="field"><label>Dente(s) FDI</label><input class="input" id="coTeeth" value="${esc((o.teeth||[]).join(', '))}" placeholder="Ex.: 11, 21 — ou “arcada”"><small class="field-hint">Vários dentes separados por vírgula. “Arcada” = ${esc(C().MULTI_TEETH)}.</small></div>
+        <div class="field"><label>Etiqueta (1ª coluna)</label><select class="select" id="coTag" onchange="compListPick(this,'tags');compTagDefaultColor()">${optsAdd(L.tags||C().TAGS,o.tag||'','— sem texto —')}</select></div>
+        <div class="field"><label>Cor da etiqueta</label><select class="select" id="coTagColor"><option value="">— sem cor —</option>${Object.keys(C().TAG_COLORS).map(k=>`<option value="${k}" ${k===(o.tagColor||'')?'selected':''}>${TAG_LABEL[k]}</option>`).join('')}</select></div>
+        <div class="field"><label>Dente</label><input class="input" id="coTeeth" value="${esc(o.teethText||(o.teeth||[]).join(', '))}" placeholder="Ex.: 14, 16 e 24 · 35 a 37 · arcada"><small class="field-hint">Fica como você digitou. “Arcada” = ${esc(C().MULTI_TEETH)}.</small></div>
         <div class="field"><label>Marca do implante do caso</label><select class="select" id="coImplantBrand" onchange="compFormRefreshWarnings()">${opts(L.manufacturers,o.implantBrand||'','— usar a do item Implante —')}</select></div>
-        <div class="field"><label>Data da solicitação</label><input class="input" type="date" id="coRequested" value="${esc(o.requestedAt||'')}"></div>
+        <div class="field"><label>Data solic.</label><input class="input" type="date" id="coRequested" value="${esc(o.requestedAt||'')}"></div>
         <div class="field"><label>Tipo de componente</label><select class="select" id="coType" onchange="compListPick(this,'types');compFormRefreshWarnings()">${optsAdd(L.types,o.type||'','— selecionar —')}</select></div>
         <div class="field"><label>Fabricante</label><select class="select" id="coManufacturer" onchange="compListPick(this,'manufacturers');compFormRefreshWarnings()">${optsAdd(L.manufacturers,o.manufacturer||'','— selecionar —')}</select></div>
         <div class="field"><label>Conexão / Plataforma</label><select class="select" id="coConnection" onchange="compListPick(this,'connections')">${optsAdd(L.connections,o.connection||'','—')}</select></div>
         <div class="field"><label>Antirrotacional?</label><select class="select" id="coAR"><option value="">—</option><option value="AR" ${ar==='AR'?'selected':''}>Antirrotacional (AR)</option><option value="ROT" ${ar==='ROT'?'selected':''}>Rotacional</option></select></div>
-        <div class="field"><label>Referência (código)</label><input class="input" id="coRef" value="${esc(o.ref||'')}" placeholder="Código do fabricante"></div>
+        <div class="field"><label>Referência (cód.)</label><input class="input" id="coRef" value="${esc(o.ref||'')}" placeholder="Código do fabricante"></div>
         <div class="field"><label>Descrição</label><input class="input" id="coDesc" value="${esc(o.description||'')}"></div>
         <div class="field"><label>Ø (mm)</label><input class="input" type="number" step="0.1" min="0" id="coDiam" value="${esc(o.diameter??'')}"></div>
-        <div class="field"><label>Transmucoso (mm)</label><input class="input" type="number" step="0.1" min="0" id="coTM" value="${esc(o.transmucosal??'')}"></div>
+        <div class="field"><label>Transmuc. (mm)</label><input class="input" type="number" step="0.1" min="0" id="coTM" value="${esc(o.transmucosal??'')}"></div>
         <div class="field"><label>Qtd</label><input class="input" type="number" step="1" min="1" id="coQty" value="${esc(o.qty||1)}" oninput="compFormTotal()"></div>
-        <div class="field"><label>Valor unitário (R$)</label><input class="input" type="number" step="0.01" min="0" id="coUnit" value="${esc(o.unitPrice||0)}" oninput="compFormTotal()"></div>
-        <div class="field"><label>Total</label><div class="input comp-total" id="coTotal">${brl.format(C().total(o))}</div></div>
+        <div class="field"><label>Valor unit. (R$)</label><input class="input" type="number" step="0.01" min="0" id="coUnit" value="${esc(o.unitPrice||0)}" oninput="compFormTotal()"></div>
+        <div class="field"><label>Total</label><input class="input comp-total" type="number" step="0.01" min="0" id="coTotal" value="${C().hasTotalOverride(o)?esc(o.totalOverride):''}" placeholder="${esc(brl.format((Number(o.qty)||0)*(Number(o.unitPrice)||0)))}"><small class="field-hint">Vazio = Qtd × Valor unit. Preencha só se o total foi outro (desconto).</small></div>
         <div class="field"><label>Fornecedor</label><select class="select" id="coSupplier" onchange="compListPick(this,'suppliers')">${optsAdd(L.suppliers,o.supplier||'','—')}</select></div>
         <div class="field"><label>Status</label><select class="select" id="coStatus">${opts(C().STATUSES,o.status)}</select></div>
         <div class="field"><label>Prioridade</label><select class="select" id="coPriority">${opts(C().PRIORITIES,o.priority||'Normal')}</select></div>
         <div class="field"><label>Prev. entrega</label><input class="input" type="date" id="coExpected" value="${esc(o.expectedAt||'')}"></div>
         <div class="field"><label>Recebido em</label><input class="input" type="date" id="coReceived" value="${esc(o.receivedAt||'')}"><small class="field-hint">Preenchido sozinho ao marcar Recebido.</small></div>
-        <div class="field full"><label>Obs.</label><input class="input" id="coNotes" value="${esc(o.notes||'')}"></div>
+        <div class="field full"><label>OBS</label><input class="input" id="coNotes" value="${esc(o.notes||'')}">
+          <label class="check-inline" style="margin-top:6px"><input type="checkbox" id="coNotesHl" ${o.notesHighlight?'checked':''}> Destacar OBS em amarelo</label></div>
         <div class="field full" id="coWarn"></div>
         <div class="field full" id="coCompatBox" hidden><label class="check-inline"><input type="checkbox" id="coCompat" ${o.compatConfirmed?'checked':''}> Dentista e laboratório concordam com o componente compatível (ciente de que pode afetar a garantia do implante)</label></div>
         ${prev&&(prev.statusHistory||[]).length?`<div class="field full"><label>Histórico de status</label><ul class="comp-history">${prev.statusHistory.slice().reverse().map(h=>`<li>${fmtDate(h.at)} · ${esc(h.from||'—')} → <strong>${esc(h.to)}</strong>${h.by?` · ${esc(h.by)}`:''}</li>`).join('')}</ul></div>`:''}
@@ -269,15 +356,20 @@
     const ts=document.getElementById('coTreatment'); if(ts) ts.innerHTML=treatmentOpts(v==='__new__'?'':v,'');
     compFormRefreshWarnings();
   }
+  function compTagDefaultColor(){
+    const t=document.getElementById('coTag')?.value||'', c=document.getElementById('coTagColor');
+    if(c&&!c.value&&C().TAG_DEFAULT_COLOR[t]) c.value=C().TAG_DEFAULT_COLOR[t];
+  }
   function compFormTotal(){
     const q=Number(document.getElementById('coQty')?.value)||0, u=Number(document.getElementById('coUnit')?.value)||0;
-    const el=document.getElementById('coTotal'); if(el) el.textContent=brl.format(Math.round(q*u*100)/100);
+    const el=document.getElementById('coTotal'); if(el) el.placeholder=brl.format(Math.round(q*u*100)/100);
   }
   /** "＋ Adicionar à lista…": pede o nome, avisa se já existe parecido e acrescenta à lista. */
   function compListPick(sel,key){
     if(sel.value!=='__add__') return;
     const L=lists();
-    const raw=C().cleanText(window.prompt('Novo item para a lista:')||'');
+    let raw=C().cleanText(window.prompt('Novo item para a lista:')||'');
+    if(key==='tags') raw=raw.toUpperCase();
     if(!raw){ sel.value=''; return; }
     const sim=C().similarIn(raw,L[key]);
     if(sim.length&&window.confirm(`Já existe parecido: ${sim.join(', ')}.\nUsar "${sim[0]}"? (Cancelar = criar "${raw}")`)){ sel.innerHTML=optsAdd(L[key],sim[0],'—'); return; }
@@ -292,14 +384,17 @@
       ...(E.prev||{}),
       id:E.draftId,caseId:E.caseId,
       clinicId:g('coClinic'),personId:g('coPerson')==='__new__'?'__new__':g('coPerson'),patientId:g('coTreatment'),
-      teeth:C().parseTeeth(g('coTeeth')),implantBrand:g('coImplantBrand'),requestedAt:g('coRequested'),
+      teeth:C().parseTeeth(g('coTeeth')),teethText:C().cleanText(g('coTeeth')),implantBrand:g('coImplantBrand'),requestedAt:g('coRequested'),
       type:g('coType')==='__add__'?'':g('coType'),manufacturer:g('coManufacturer')==='__add__'?'':g('coManufacturer'),
       connection:g('coConnection')==='__add__'?'':g('coConnection'),antiRotational:ar==='AR'?true:ar==='ROT'?false:null,
       ref:C().cleanText(g('coRef')),description:C().cleanText(g('coDesc')),
       diameter:g('coDiam')===''?'':Number(g('coDiam')),transmucosal:g('coTM')===''?'':Number(g('coTM')),
       qty:Math.max(1,Math.round(Number(g('coQty'))||1)),unitPrice:Math.round((Number(g('coUnit'))||0)*100)/100,
+      totalOverride:g('coTotal')===''?undefined:Math.round((Number(g('coTotal'))||0)*100)/100,
       supplier:g('coSupplier')==='__add__'?'':g('coSupplier'),status:g('coStatus'),priority:g('coPriority'),
       expectedAt:g('coExpected'),receivedAt:g('coReceived'),notes:C().cleanText(g('coNotes')),
+      notesHighlight:!!document.getElementById('coNotesHl')?.checked,
+      tag:g('coTag')==='__add__'?'':C().cleanText(g('coTag')).toUpperCase(),tagColor:g('coTagColor'),
       compatConfirmed:!!document.getElementById('coCompat')?.checked
     };
   }
@@ -340,6 +435,7 @@
     const typedReceived=d.receivedAt, typedExpected=d.expectedAt;
     const by=who();
     let o={...d,patientName:personById(d.personId)?.name||'',updatedAt:today()};
+    if(E.prev&&E.prev.clinicId!==d.clinicId) delete o.clinicLabel;
     if(!E.prev){
       o={...o,createdAt:today(),status:'A solicitar',receivedAt:'',installedAt:'',statusHistory:[{from:'',to:'A solicitar',at:today(),by}]};
       if(d.status!=='A solicitar') o=C().transition(o,d.status,{date:today(),by});
@@ -350,6 +446,8 @@
     if(o.status==='Recebido'||o.status==='Instalado'){ if(typedReceived) o.receivedAt=typedReceived; }
     else o.receivedAt='';
     if(!o.compatConfirmed) delete o.compatConfirmed;
+    if(!o.notesHighlight) delete o.notesHighlight;
+    if(!C().hasTotalOverride(o)) delete o.totalOverride;
     const orders=ensureOrders();
     if(E.prev){ const i=orders.findIndex(x=>x.id===E.prev.id); if(i>=0) orders[i]=o; else orders.unshift(o); }
     else orders.unshift(o);
@@ -373,9 +471,16 @@
     syncComponentCosts(); save(); renderAll();
     toast(`Status: ${to}.`);
   }
+  function componentQuickPriority(id,to){
+    const orders=ensureOrders();
+    const i=orders.findIndex(o=>o.id===id); if(i<0||!C().PRIORITIES.includes(to)) return;
+    orders[i]={...orders[i],priority:to,updatedAt:today()};
+    save(); renderAll(); toast(`Prioridade: ${to}.`);
+  }
   function componentQuickStatus(id,to){
     if(!to) return;
-    const o=ensureOrders().find(x=>x.id===id); if(!o) return;
+    const o=ensureOrders().find(x=>x.id===id); if(!o||o.status===to) return;
+    renderComponentsList(); // a célula volta ao status atual até confirmar
     if(to==='Solicitado'||to==='Em trânsito'){
       openModal(to==='Solicitado'?'Marcar como solicitado':'Marcar em trânsito',`
         <div class="form-grid">
@@ -397,18 +502,26 @@
       ${area('clManufacturers','Fabricantes',L.manufacturers,'Um por linha.')}
       ${area('clConnections','Conexões / plataformas',L.connections,'Um por linha.')}
       ${area('clTypes','Tipos de componente',L.types,'Um por linha.')}
+      ${area('clTags','Etiquetas (1ª coluna)',L.tags||C().TAGS,'Uma por linha (ex.: LAB, SCAN, REESCAN, RETRAB).')}
       <p class="field-hint full">Tirar um nome da lista não altera os componentes já lançados.</p></div>`,()=>{
       const read=id=>String(document.getElementById(id).value||'').split('\n').map(C().cleanText).filter(Boolean);
       ensureSettings();
       const old=state.settings.componentLists||{};
       // ensureLists repõe os padrões; aqui a lista vale como o usuário deixou
       const uniq=arr=>{ const seen=new Set(); return arr.filter(x=>{ const k=C().normKey(x); if(seen.has(k)) return false; seen.add(k); return true; }); };
-      state.settings.componentLists={...old,suppliers:uniq(read('clSuppliers')),manufacturers:uniq(read('clManufacturers')),connections:uniq(read('clConnections')),types:uniq(read('clTypes')),customized:true};
+      state.settings.componentLists={...old,suppliers:uniq(read('clSuppliers')),manufacturers:uniq(read('clManufacturers')),connections:uniq(read('clConnections')),types:uniq(read('clTypes')),tags:uniq(read('clTags').map(t=>t.toUpperCase())),customized:true};
       save(); closeModal(); renderAll(); toast('Listas salvas.');
     });
   }
 
   /* ---------------- Ficha do paciente / tratamento ---------------- */
+  function componentCell(o,warn){
+    const bits=[o.manufacturer,[o.connection,o.antiRotational===true?'AR':o.antiRotational===false?'rotacional':''].filter(Boolean).join(' '),o.ref?`ref ${C().formatRef(o.ref)}`:'',o.diameter!==''&&o.diameter!=null?`Ø ${num(o.diameter)}`:'',o.transmucosal!==''&&o.transmucosal!=null?`TM ${num(o.transmucosal)}`:''].filter(Boolean);
+    const w=(warn||[]).filter(x=>x.level!=='info');
+    const tag=o.tag||o.tagColor?`<span class="comp-tagchip" style="${tagStyle(o)}">${esc(o.tag||' ')}</span> `:'';
+    return `${tag}<strong>${esc(o.type||'—')}</strong>${w.length?` <span class="comp-warn" title="${esc(w.map(x=>x.msg).join('\n'))}">⚠</span>`:''}
+      <span class="cell-sub">${esc(bits.join(' · '))}</span>${o.description?`<span class="cell-sub">${esc(o.description)}</span>`:''}`;
+  }
   function personComponentsHtml(personId){
     if(!C()) return '';
     const T=today();
@@ -419,10 +532,10 @@
     const warn=C().warningsById(ensureOrders());
     const s=C().summary(list,T);
     return `<div class="table-wrap"><table><thead><tr><th>Componente</th><th>Dente</th><th>Total</th><th>Prazo</th><th>Status</th><th></th></tr></thead><tbody>
-      ${list.map(o=>`<tr class="${o.status==='Cancelado'?'comp-cancel':''}">${td('Componente',componentCell(o,warn[o.id]))}${td('Dente',esc(C().teethLabel(o.teeth)))}${td('Total',brl.format(C().total(o)))}${td('Prazo',deadlineCell(o,T))}${td('Status',chip(o.status,STATUS_CLS[o.status]||'b-gray'))}
+      ${list.map(o=>`<tr class="${o.status==='Cancelado'?'comp-cancel':''}">${td('Componente',componentCell(o,warn[o.id]))}${td('Dente',esc(C().teethLabel(o.teeth,o.teethText)))}${td('Total',brl.format(C().total(o)))}${td('Prazo',deadlineCell(o,T))}${td('Status',statusChip(o.status))}
         <td class="actions-cell"><div class="row-actions"><button type="button" class="btn small" onclick="closeModal();openComponentOrderModal('${esc(o.id)}')">Editar</button></div></td></tr>`).join('')}
       </tbody></table></div>
-      <p class="cell-sub" style="margin-top:8px">${s.items} itens · ${s.pieces} peças · ${brl.format(s.value)} · recebidos/instalados ${brl.format(s.received.value)}</p>${add}`;
+      <p class="cell-sub" style="margin-top:8px">${s.items} itens (com cancelados) · ${s.pieces} peças · ${brl.format(s.value)} · recebidos/instalados ${brl.format(s.received.value)}</p>${add}`;
   }
   /** Linha no formulário de tratamento: total dos componentes ligados + opção de usar como custo. */
   function treatmentComponentsField(p){
@@ -475,7 +588,7 @@
       </div>`;
     }else if(W.step===2){
       if(btn){ btn.textContent='Revisar linhas'; btn.disabled=false; }
-      const labels={seq:'Nº',requestedAt:'Data solic.',patientName:'Paciente',teeth:'Dente',type:'Tipo de componente',manufacturer:'Fabricante',connection:'Conexão / Plataforma',ref:'Referência',description:'Descrição',diameter:'Ø (mm)',transmucosal:'Transmucoso (mm)',qty:'Qtd',unitPrice:'Valor unitário',total:'Total',supplier:'Fornecedor',expectedAt:'Prev. entrega',receivedAt:'Recebido em',deadline:'Situação do prazo (calculada)',status:'Status',priority:'Prioridade',clinic:'Clínica',notes:'Obs.'};
+      const labels={tag:'Etiqueta (1ª coluna, sem título)',seq:'Nº',requestedAt:'Data solic.',patientName:'Paciente',teeth:'Dente',type:'Tipo de componente',manufacturer:'Fabricante',connection:'Conexão / Plataforma',ref:'Referência',description:'Descrição',diameter:'Ø (mm)',transmucosal:'Transmucoso (mm)',qty:'Qtd',unitPrice:'Valor unitário',total:'Total',supplier:'Fornecedor',expectedAt:'Prev. entrega',receivedAt:'Recebido em',deadline:'Situação do prazo (calculada)',status:'Status',priority:'Prioridade',clinic:'Clínica',notes:'Obs.'};
       box.innerHTML=`<p class="field-hint">Confira de qual coluna vem cada campo. “Situação do prazo” e “Total” são recalculados pelo sistema.</p>
         <div class="form-grid">${C().IMPORT_FIELDS.map(([f])=>`<div class="field"><label>${esc(labels[f]||f)}</label><select class="select" data-ci-field="${f}"><option value="">— não usar —</option>${W.headers.map((h,i)=>`<option value="${i}" ${W.map[f]===i?'selected':''}>${esc(h||`Coluna ${i+1}`)}</option>`).join('')}</select></div>`).join('')}</div>`;
     }else if(W.step===3){
@@ -492,7 +605,7 @@
     try{
       const buf=await file.arrayBuffer();
       const wb=await ChevalierImport.readWorkbook(buf);
-      W.filename=file.name; W.sheets=wb;
+      W.filename=file.name; W.sheets=wb; W.clinicMap={}; W.groups=null;
       const best=bestSheet(wb);
       if(!best){ W.sheets=null; renderCompImport(); return toast('Não encontrei a linha de títulos (Paciente, Tipo, Fabricante…).'); }
       compImportSheet(best.name,best.headerRow);
@@ -506,7 +619,7 @@
     if(hr==null){ const b=bestSheet([sh]); hr=b?b.headerRow:0; }
     W.sheet=sh.name; W.headerRow=hr;
     W.headers=(sh.aoa[hr]||[]).map(h=>String(h??'').trim());
-    W.rows=sh.aoa.slice(hr+1).map((r,i)=>({line:hr+2+i,cells:r||[]}));
+    W.rows=sh.aoa.slice(hr+1).map((r,i)=>({line:hr+2+i,cells:r||[],fills:(sh.fills||[])[hr+1+i]||[]}));
     W.map=C().guessMapping(W.headers);
     renderCompImport();
   }
@@ -534,12 +647,28 @@
     const plan=[]; let blank=0;
     W.rows.forEach(r=>{
       if(C().isBlankRow(r.cells,W.map)){ blank++; return; }
-      const {draft,issues}=C().draftFromRow(r.cells,W.map,L);
-      const clinicId=clinicFromText(draft.clinicText)||W.defaultClinic||'';
-      if(!clinicId) issues.push({field:'clinic',level:'error',msg:draft.clinicText?`Clínica "${draft.clinicText}" não reconhecida`:'Linha sem clínica (escolha a clínica padrão no passo 1)'});
-      plan.push({line:r.line,draft,issues,clinicId,ok:!issues.some(i=>i.level==='error')});
+      const {draft,issues}=C().draftFromRow(r.cells,W.map,L,r.fills);
+      plan.push({line:r.line,draft,issues});
     });
-    // um vínculo por paciente (nome + clínica)
+    // clínica: uma escolha por texto da coluna CLINICA (DANIELE, ALLON, GF…); o que não for reconhecido o usuário escolhe
+    W.clinicMap=W.clinicMap||{};
+    const texts=[...new Set(plan.map(p=>p.draft.clinicText))];
+    W.clinicTexts=texts.map(t=>{ if(!(t in W.clinicMap)) W.clinicMap[t]=t?clinicFromText(t):''; return {text:t,rows:plan.filter(p=>p.draft.clinicText===t).length}; });
+    // fornecedores com grafias diferentes ("Cremer" e "Dental Cremer") viram um só, junto com a lista
+    const sup=C().clusterNames([...L.suppliers,...plan.map(p=>p.draft.supplier)]);
+    const supUni=new Map();
+    plan.forEach(p=>{
+      const v=p.draft.supplier, to=v?(L.suppliers.find(x=>C().normKey(x)===C().normKey(sup[v]))||sup[v]):'';
+      if(v&&to&&to!==v){ p.draft.supplier=to; p.issues=p.issues.filter(i=>i.field!=='supplier'); const k=v+'→'+to; supUni.set(k,{field:'supplier',level:'unify',msg:`Fornecedor: "${v}" → "${to}"`,count:(supUni.get(k)?.count||0)+1}); }
+    });
+    plan.forEach(p=>{
+      p.issues=p.issues.filter(i=>i.field!=='clinic');
+      p.clinicId=W.clinicMap[p.draft.clinicText]||W.defaultClinic||'';
+      if(!p.clinicId) p.issues.push({field:'clinic',level:'error',msg:p.draft.clinicText?`Clínica "${p.draft.clinicText}": escolha a clínica do painel`:'Linha sem clínica (escolha a clínica padrão no passo 1)'});
+      p.ok=!p.issues.some(i=>i.level==='error');
+    });
+    // um vínculo por paciente (nome + clínica); mantém a escolha já feita
+    const prevChoice=new Map((W.groups||[]).map(g=>[g.key,g.choice]));
     const groups=new Map();
     plan.filter(p=>p.ok).forEach(p=>{
       const k=p.clinicId+'|'+personNameKey(p.draft.patientName);
@@ -547,12 +676,21 @@
       groups.get(k).rows++; p.groupKey=k;
     });
     W.plan=plan; W.blank=blank; W.groups=[...groups.values()];
-    W.groups.forEach(g=>{ g.choice=g.personId||'__new__'; });
+    W.groups.forEach(g=>{ g.choice=prevChoice.get(g.key)||g.personId||'__new__'; });
     // valores novos (fora das listas) e unificações
     const uni=new Map();
-    plan.forEach(p=>p.issues.filter(i=>i.level==='unify'||i.level==='new').forEach(i=>{ const k=i.level+'|'+i.msg; uni.set(k,{...i,count:(uni.get(k)?.count||0)+1}); }));
-    W.unify=[...uni.values()];
+    plan.forEach(p=>p.issues.filter(i=>(i.level==='unify'||i.level==='new')&&i.field!=='supplier').forEach(i=>{ const k=i.level+'|'+i.msg; uni.set(k,{...i,count:(uni.get(k)?.count||0)+1}); }));
+    const supNew=new Map();
+    plan.forEach(p=>{ const v=p.draft.supplier; if(v&&!L.suppliers.some(x=>C().normKey(x)===C().normKey(v))) supNew.set(v,{field:'supplier',level:'new',msg:`Fornecedor "${v}" não está na lista`,count:(supNew.get(v)?.count||0)+1}); });
+    W.unify=[...uni.values(),...supUni.values(),...supNew.values()];
     markDuplicates();
+  }
+  function compImportClinic(i,val){
+    const W=window.__compImport; const t=W.clinicTexts[i]; if(!t) return;
+    W.clinicMap[t.text]=val;
+    const sc=document.getElementById('compImportBody'); const y=sc?.closest('.modal-body')?.scrollTop;
+    buildImportPlan(); renderCompImport();
+    if(y!=null) sc.closest('.modal-body').scrollTop=y;
   }
   function markDuplicates(){
     const W=window.__compImport;
@@ -590,6 +728,10 @@
         <div class="kpi"><div class="label">Já lançados / repetidos</div><div class="value">${dup.length}</div></div>
       </div>
       <p class="cell-sub">${W.plan.length+W.blank} linhas lidas · ${W.blank} vazias ignoradas.</p>
+      <h4>Clínicas (coluna CLINICA)</h4>
+      <div class="table-wrap"><table><thead><tr><th>Na planilha</th><th>Linhas</th><th>Clínica no painel</th></tr></thead><tbody>
+        ${W.clinicTexts.map((c,i)=>`<tr>${td('Na planilha',`<strong>${esc(c.text||'(vazia)')}</strong>`)}${td('Linhas',String(c.rows))}${td('Clínica',`<select class="select" onchange="compImportClinic(${i},this.value)"><option value="">${c.text?'— escolher —':'— usar a padrão —'}</option>${clinicOptions(W.clinicMap[c.text]||'')}</select>`)}</tr>`).join('')}
+      </tbody></table></div>
       <h4>Pacientes (${W.groups.length})</h4>
       <div class="table-wrap"><table><thead><tr><th>Na planilha</th><th>Clínica</th><th>Linhas</th><th>Cadastro no painel</th></tr></thead><tbody>
         ${W.groups.map((g,i)=>`<tr>${td('Na planilha',`<strong>${esc(g.name)}</strong><span class="cell-sub">${esc(howLbl[g.how]||'')}</span>`)}${td('Clínica',esc(clinic(g.clinicId).name))}${td('Linhas',String(g.rows))}${td('Cadastro',personSel(g,i))}</tr>`).join('')||'<tr><td colspan="4"><div class="empty">—</div></td></tr>'}
@@ -597,8 +739,8 @@
       ${W.unify.length?`<h4>Unificações e valores novos</h4><ul class="comp-history">${W.unify.map(u=>`<li>${u.level==='new'?'＋ ':'↺ '}${esc(u.msg)}${u.level==='new'?' — entra na lista':''} <span class="cell-sub">(${u.count} linha${u.count>1?'s':''})</span></li>`).join('')}</ul>`:''}
       ${err.length?`<h4>Linhas com erro</h4><ul class="comp-history">${err.map(p=>`<li>Linha ${p.line}: ${esc(p.issues.filter(i=>i.level==='error').map(i=>i.msg).join('; '))}</li>`).join('')}</ul>`:''}
       <h4>Prévia</h4>
-      <div class="table-wrap"><table><thead><tr><th>Linha</th><th>Paciente</th><th>Componente</th><th>Qtd</th><th>Total</th><th>Status</th><th>Prazo</th></tr></thead><tbody>
-        ${W.plan.slice(0,300).map(p=>`<tr class="${!p.ok||p.dup||skipGroups.has(p.groupKey)?'comp-cancel':''}">${td('Linha',String(p.line))}${td('Paciente',esc(p.draft.patientName||'—'))}${td('Componente',`<strong>${esc(p.draft.type||'—')}</strong><span class="cell-sub">${esc([p.draft.manufacturer,p.draft.connection,p.draft.ref].filter(Boolean).join(' · '))}</span>`)}${td('Qtd',String(p.draft.qty))}${td('Total',brl.format(p.draft.qty*p.draft.unitPrice))}${td('Status',esc(p.draft.status)+(p.dup?' · já lançado':''))}${td('Prazo',esc(C().deadlineStatus(p.draft,today())))}</tr>`).join('')}
+      <div class="table-wrap"><table><thead><tr><th>Linha</th><th></th><th>Paciente</th><th>Dente</th><th>Componente</th><th>Qtd</th><th>Total</th><th>Status</th><th>OBS</th></tr></thead><tbody>
+        ${W.plan.slice(0,300).map(p=>`<tr class="${!p.ok||p.dup||skipGroups.has(p.groupKey)?'comp-cancel':''}">${td('Linha',String(p.line))}${td('Etiqueta',p.draft.tag||p.draft.tagColor?`<span class="comp-tagchip" style="${tagStyle(p.draft)}">${esc(p.draft.tag||' ')}</span>`:'')}${td('Paciente',esc(p.draft.patientName||'—'))}${td('Dente',esc(p.draft.teethText||''))}${td('Componente',`<strong>${esc(p.draft.type||'—')}</strong><span class="cell-sub">${esc([p.draft.manufacturer,p.draft.connection,p.draft.ref].filter(Boolean).join(' · '))}</span>`)}${td('Qtd',String(p.draft.qty))}${td('Total',brl.format(p.draft.qty*p.draft.unitPrice))}${td('Status',statusChip(p.draft.status)+(p.dup?' · já lançado':''))}${td('OBS',p.draft.notes?`<span class="${p.draft.notesHighlight?'comp-obs-hl':''}">${esc(p.draft.notes)}</span>`:'')}</tr>`).join('')}
       </tbody></table></div>${W.plan.length>300?`<p class="cell-sub">Mostrando 300 de ${W.plan.length} linhas.</p>`:''}`;
   }
   function compImportPerson(i,val){
@@ -643,12 +785,13 @@
       sigs.add(sig);
       const ck=personId+'|'+(d.requestedAt||'');
       if(!caseIds.has(ck)) caseIds.set(ck,uid());
-      ['types','manufacturers','connections','suppliers'].forEach((k,i)=>addToList(k,[d.type,d.manufacturer,d.connection,d.supplier][i]));
+      ['types','manufacturers','connections','suppliers','tags'].forEach((k,i)=>addToList(k,[d.type,d.manufacturer,d.connection,d.supplier,d.tag][i]));
       const st=d.status;
       const o={
         id:uid(),caseId:caseIds.get(ck),createdAt:today(),clinicId:p.clinicId,personId,patientId:'',patientName:d.patientName,
-        teeth:d.teeth,type:d.type,manufacturer:d.manufacturer,connection:d.connection,antiRotational:d.antiRotational,
-        ref:d.ref,description:d.description,diameter:d.diameter,transmucosal:d.transmucosal,qty:d.qty,unitPrice:d.unitPrice,
+        teeth:d.teeth,teethText:d.teethText,tag:d.tag,tagColor:d.tagColor,...(d.notesHighlight?{notesHighlight:true}:{}),
+        clinicLabel:d.clinicText?d.clinicText.toUpperCase():'',type:d.type,manufacturer:d.manufacturer,connection:d.connection,antiRotational:d.antiRotational,
+        ref:d.ref,description:d.description,diameter:d.diameter,transmucosal:d.transmucosal,qty:d.qty,unitPrice:d.unitPrice,...(d.totalOverride!=null?{totalOverride:d.totalOverride}:{}),
         supplier:d.supplier,status:st,priority:d.priority,requestedAt:d.requestedAt,expectedAt:d.expectedAt,
         receivedAt:d.receivedAt||((st==='Recebido'||st==='Instalado')?(d.requestedAt||''):''),installedAt:'',notes:d.notes,
         statusHistory:[{from:'',to:st,at:today(),by:'importação'}],importSource:'planilha-componentes',importLine:p.line
@@ -675,7 +818,7 @@
     renderComponents,renderComponentsList,setComponentsTab,setComponentsFilter,clearComponentsFilter,openComponentsFiltered,
     openComponentOrderModal,compFormClinicChanged,compFormPersonChanged,compFormTotal,compListPick,compFormRefreshWarnings,
     saveComponentOrder,componentQuickStatus,openComponentListsModal,personComponentsHtml,treatmentComponentsField,
-    toggleComponentsFromOrders,applyComponentsFieldLock,syncComponentCosts,componentsSumFor,
+    toggleComponentsFromOrders,applyComponentsFieldLock,syncComponentCosts,componentsSumFor,componentQuickPriority,compTagDefaultColor,compImportClinic,
     openComponentImportModal,compImportFile,compImportSheet,compImportPerson,compImportNext
   });
 })();
