@@ -128,13 +128,18 @@ if ($method === 'POST') {
         $suspiciousEmptyPatients = $exCount >= 3 && is_array($inPatients) && count($inPatients) === 0;
         $missingCore = $exCount >= 1 && ($inPatients === null || $inClinics === null);
         $wipeClinics = count($exClinics) >= 1 && is_array($inClinics) && count($inClinics) === 0;
-        if ($suspiciousEmptyPatients || $missingCore || $wipeClinics) {
+        // Componentes de implante: lista vazia sobre 3+ itens gravados = apagamento suspeito
+        $exComponents = isset($existing['componentOrders']) && is_array($existing['componentOrders']) ? count($existing['componentOrders']) : 0;
+        $inComponents = array_key_exists('componentOrders', $data) && is_array($data['componentOrders']) ? $data['componentOrders'] : null;
+        $wipeComponents = $exComponents >= 3 && is_array($inComponents) && count($inComponents) === 0;
+        if ($suspiciousEmptyPatients || $missingCore || $wipeClinics || $wipeComponents) {
             http_response_code(409);
             echo json_encode([
                 'ok' => false,
                 'error' => 'Gravação recusada: payload incompleto ou vazio sobre estado existente. Evita apagar histórico.',
                 'code' => 'STATE_WIPE_GUARD',
                 'existingPatients' => $exCount,
+                'existingComponents' => $exComponents,
                 'csrf' => chevalier_csrf_token(),
             ], JSON_UNESCAPED_UNICODE);
             exit;
@@ -145,6 +150,9 @@ if ($method === 'POST') {
         }
         if (!array_key_exists('people', $data) && isset($existing['people'])) {
             $data['people'] = $existing['people'];
+        }
+        if (!array_key_exists('componentOrders', $data) && isset($existing['componentOrders'])) {
+            $data['componentOrders'] = $existing['componentOrders'];
         }
         if (!isset($data['schemaVersion']) && isset($existing['schemaVersion'])) {
             $data['schemaVersion'] = $existing['schemaVersion'];

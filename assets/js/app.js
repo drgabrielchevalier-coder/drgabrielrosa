@@ -71,6 +71,7 @@ const seed = {
   importBatches:[],
   nfImports:[],
   stockLedger:[],
+  componentOrders:[],
   // Sela históricos empacotados — não reimportar após limpeza operacional
   imports:{
     allonHistoricoV2:{at:todayISO(),added:0,total:0,source:'ops-wipe',sealed:true},
@@ -367,8 +368,8 @@ function storeLocalState(){
  */
 const BACKUP_KEY='chevalier_gestao_backup_local';
 const SEED_REMINDERS=new Set(['reavaliar planejamento cbct','entrega protetico / prova','lembrete de retorno pos-cirurgico']);
-const MERGE_KEYS=['people','patients','costs','withdrawals','procedures','materials','payroll','prostheses','reminders','plans','importBatches','nfImports','stockLedger'];
-const MERGE_LABELS={withdrawals:'retiradas',people:'pacientes cadastrados',patients:'tratamentos',costs:'custos',procedures:'procedimentos',materials:'materiais',payroll:'folha',prostheses:'próteses',reminders:'lembretes',plans:'planos',importBatches:'lotes de importação',nfImports:'NF-e importadas',stockLedger:'movimentos de estoque'};
+const MERGE_KEYS=['people','patients','costs','withdrawals','componentOrders','procedures','materials','payroll','prostheses','reminders','plans','importBatches','nfImports','stockLedger'];
+const MERGE_LABELS={componentOrders:'componentes de implante',withdrawals:'retiradas',people:'pacientes cadastrados',patients:'tratamentos',costs:'custos',procedures:'procedimentos',materials:'materiais',payroll:'folha',prostheses:'próteses',reminders:'lembretes',plans:'planos',importBatches:'lotes de importação',nfImports:'NF-e importadas',stockLedger:'movimentos de estoque'};
 function mergeNorm(v){ return String(v??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); }
 function mergeSig(key,x){
   if(!x||typeof x!=='object') return '';
@@ -377,6 +378,7 @@ function mergeSig(key,x){
   if(key==='costs') return 'co|'+mergeNorm(x.desc)+'|'+(x.due||x.date||'')+'|'+Number(x.value||0).toFixed(2)+'|'+(x.kind||'');
   if(key==='procedures'||key==='materials') return key+'|'+mergeNorm(x.name);
   if(key==='reminders') return 're|'+mergeNorm(x.title)+'|'+(x.date||'')+'|'+(x.time||'');
+  if(key==='componentOrders' && window.ChevalierComponents) return ChevalierComponents.mergeSignature(x);
   return '';
 }
 /** O que existe em `local` e não existe em `base` (por id e por assinatura). */
@@ -396,7 +398,8 @@ function stateDiff(local, base){
       if(x.id && ids.has(x.id)) return;
       if(key==='reminders' && SEED_REMINDERS.has(mergeNorm(x.title))) return; // exemplos criados em cada aparelho
 
-      const g=mergeSig(key,x);
+      // mesmo paciente cadastrado nos dois aparelhos com ids diferentes: compara pelo id do banco
+      const g=mergeSig(key,(key==='componentOrders'&&x.personId&&out.personMap[x.personId])?{...x,personId:out.personMap[x.personId]}:x);
       if(g && sigs.has(g)){ if(key==='people' && x.id) out.personMap[x.id]=sigs.get(g).id; return; }
       if(g) sigs.set(g,x);
       add.push(x);
@@ -502,7 +505,7 @@ async function openSyncDiagnostics(){
       <div><span>Alterações ainda não enviadas</span><strong>${sync.dirty?'Sim':'Não'}</strong></div>
       <div><span>Última gravação no banco</span><strong>${sync.lastOkAt?new Date(sync.lastOkAt).toLocaleString('pt-BR'):'—'}</strong></div>
       <div><span>Cópia local</span><strong>${kb} KB${sync.localFull?' · não coube no aparelho':''}</strong></div>
-      <div><span>Dados mostrados aqui</span><strong>${(state.people||[]).length} pacientes · ${(state.patients||[]).length} tratamentos · ${(state.costs||[]).length} custos</strong></div>
+      <div><span>Dados mostrados aqui</span><strong>${(state.people||[]).length} pacientes · ${(state.patients||[]).length} tratamentos · ${(state.costs||[]).length} custos · ${(state.componentOrders||[]).length} componentes</strong></div>
     </div>
     ${mergeHtml}
     ${sync.lastError?`<p class="field-hint" style="margin-top:12px"><strong>Último problema:</strong> ${esc(sync.lastError)}</p>`:''}
@@ -1569,7 +1572,7 @@ function openPatientSheet(personId){
   const tab=window.__patientSheetTab||'geral';
   const tabs=[
     ['geral','Visão geral'],['cadastro','Cadastro'],['tratamentos','Tratamentos'],
-    ['orcamentos','Orçamentos'],['financeiro','Financeiro'],['proteses','Próteses / lab'],
+    ['orcamentos','Orçamentos'],['financeiro','Financeiro'],['proteses','Próteses / lab'],['componentes','Componentes'],
     ['prontuario','Prontuário'],['docs','Documentos'],['historico','Histórico']
   ];
   const tabBar=`<div class="bill-tabs sheet-tabs" role="tablist">${tabs.map(([id,label])=>`
@@ -1646,6 +1649,8 @@ function openPatientSheet(personId){
         <td class="actions-cell"><div class="row-actions"><button type="button" class="btn small" onclick="closeModal();openProsthesisDetail('${w.id}')">Abrir</button></div></td>
       </tr>`).join('')}
     </tbody></table></div>`:`<div class="empty">Nenhum trabalho protético/cirúrgico vinculado.</div>`;
+  }else if(tab==='componentes'){
+    body=typeof personComponentsHtml==='function'?personComponentsHtml(personId):'<div class="empty">Módulo de componentes não carregou.</div>';
   }else if(tab==='prontuario'){
     body=`<div class="note-text" style="white-space:pre-wrap">${esc(pe.anamnese||'Sem anamnese registrada.')}</div>
       <div class="form-actions" style="margin-top:12px"><button type="button" class="btn" onclick="closeModal();openPersonModal('${pe.id}',{reopenSheet:true})">Atualizar prontuário</button></div>`;
@@ -1840,7 +1845,7 @@ function fillConsumeFromLines(lines,clinicId){
   }
   const costEl=document.getElementById('fCost');
   const labEl=document.getElementById('fLab');
-  const compEl=document.getElementById('fComponents');
+  const compEl=document.getElementById('fCompFromOrders')?.checked?null:document.getElementById('fComponents');
   if(settled){
     if(costEl) costEl.value=String(settled.costs.materials);
     if(labEl) labEl.value=String(settled.costs.lab);
@@ -2183,7 +2188,7 @@ function refreshConsumeTotals(){
   components=Math.round(components*100)/100;
   const pureMats=Math.round((materials-components)*100)/100;
   const costEl=document.getElementById('fCost');
-  const compEl=document.getElementById('fComponents');
+  const compEl=document.getElementById('fCompFromOrders')?.checked?null:document.getElementById('fComponents');
   if(costEl) costEl.value=pureMats;
   if(compEl && components>0) compEl.value=components;
   const tip=document.getElementById('fConsumeTotal');
@@ -4980,7 +4985,7 @@ function renderAll(){
   try{
     if(window.ChevalierPlan){ChevalierPlan.ensureCollections();ChevalierPlan.seedDefaults();ChevalierPlan.bindUi();}
   }catch(e){ console.warn('ChevalierPlan init', e); }
-  renderDashboard();renderPatients();renderClinics();renderProcedures();renderOrcamento();renderService();renderPrivate();renderTrabalhos();renderLab();renderEntregas();renderTimeline();renderReceivables();renderCosts();renderProvisions();renderPayroll();renderReports();renderMaterials();renderStock();renderBanco();renderSettings();
+  renderDashboard();renderPatients();renderClinics();renderProcedures();renderOrcamento();renderService();renderPrivate();renderTrabalhos();renderLab();renderEntregas();renderTimeline();renderReceivables();renderCosts();renderProvisions();if(typeof renderComponents==='function'){try{renderComponents();}catch(e){console.warn('componentes',e);}}renderPayroll();renderReports();renderMaterials();renderStock();renderBanco();renderSettings();
   try{
     if(window.ChevalierPlan){ChevalierPlan.renderCalendario();ChevalierPlan.renderPlanejamento();}
   }catch(e){ console.warn('ChevalierPlan render', e); }
@@ -4999,7 +5004,7 @@ const NAV_GROUP_PAGES={
   pacientes:['pacientes'],
   agenda:['calendario','planejamento'],
   tratamentos:['orcamento','planejamento','particular','prestacao'],
-  protese:['trabalhos','protese','entregas','timeline','consulta'],
+  protese:['trabalhos','protese','componentes','entregas','timeline','consulta'],
   financeiro:['relatorios','recebiveis','custos','provisoes','prestacao','folha'],
   materiais:['estoque','materiais','banco','procedimentos'],
   gestao:['clinicas','relatorios','config']
@@ -5014,6 +5019,7 @@ const PAGE_META={
   prestacao:{module:'Tratamentos',title:'Prestação de serviços'},
   trabalhos:{module:'Prótese',title:'Trabalhos'},
   protese:{module:'Prótese',title:'Fluxo de produção'},
+  componentes:{module:'Prótese',title:'Componentes de implante'},
   entregas:{module:'Prótese',title:'Entregas'},
   timeline:{module:'Prótese',title:'Timeline'},
   consulta:{module:'Prótese',title:'Consulta por código'},
@@ -5419,6 +5425,7 @@ function openPatientModal(origin='',editId='',personId=''){
           <div class="field"><label>Custo materiais</label><input id="fCost" type="number" step="0.01" class="input" value="${seedCost}"></div>
           <div class="field"><label>Laboratório</label><input id="fLab" type="number" step="0.01" class="input" value="${seedLab}"></div>
           <div class="field"><label>Componentes</label><input id="fComponents" type="number" step="0.01" class="input" value="${seedComp}"></div>
+          ${editId&&typeof treatmentComponentsField==='function'?treatmentComponentsField(p):''}
           <div class="field"><label>Custo clínico / sala</label><input id="fClinical" type="number" step="0.01" class="input" value="${p.clinical??0}"></div>
         </div>
       </details>
@@ -5474,7 +5481,8 @@ function openPatientModal(origin='',editId='',personId=''){
         status:getv('fStatus'),
         cost:num('fCost'),
         lab:num('fLab'),
-        components:num('fComponents'),
+        components:document.getElementById('fCompFromOrders')?.checked&&typeof componentsSumFor==='function'?componentsSumFor(editId):num('fComponents'),
+        componentsFromOrders:!!document.getElementById('fCompFromOrders')?.checked,
         clinical:num('fClinical'),
         progress:getv('fProgress'),
         invoice:!!document.getElementById('fInvoice')?.checked,
@@ -5501,6 +5509,7 @@ function openPatientModal(origin='',editId='',personId=''){
   }else{
     // edição: mostra a regra de cada procedimento sem mexer no honorário já lançado
     recalcTreatmentTotals({hintsOnly:true});
+    if(typeof applyComponentsFieldLock==='function') applyComponentsFieldLock();
   }
 }
 function onTreatmentPersonChange(){

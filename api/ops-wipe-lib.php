@@ -56,6 +56,7 @@ function chevalier_wipe_operational_state(array $state): array
     $state['importBatches'] = [];
     $state['nfImports'] = [];
     $state['stockLedger'] = [];
+    $state['componentOrders'] = [];
 
     if (isset($state['materials']) && is_array($state['materials'])) {
         foreach ($state['materials'] as $i => $m) {
@@ -94,6 +95,7 @@ function chevalier_wipe_patients_state(array $state): array
     $state['prostheses'] = [];
     $state['plans'] = [];
     $state['importBatches'] = [];
+    $state['componentOrders'] = [];
 
     chevalier_seal_historico_imports($state);
     $state['patientsWipedAt'] = date('c');

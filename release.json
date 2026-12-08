@@ -1,11 +1,11 @@
 {
-  "version": "2.33.0",
-  "name": "Provisões e fluxo de caixa",
-  "releasedAt": "2026-11-26",
+  "version": "2.34.0",
+  "name": "Componentes de implante",
+  "releasedAt": "2026-12-08",
   "changes": [
-    "Financeiro → nova página “Provisões e fluxo de caixa”: índice de cobertura de provisões (saldo provisionado ÷ provisão requerida), com status Coberto / Atenção / Descoberto.",
-    "Fundos separados: capital de giro (fornecedores), obrigações tributárias (DAS, DARF, CRO) e reserva de contingência com meta (automática: 3 meses de desembolsos, ou definida nos ajustes).",
-    "Curva de provisionamento (requerido × realizado, semana a semana, com projeção) e cronograma de desembolsos das próximas 8 semanas, com valores ao passar o dedo/mouse.",
-    "Ações recomendadas da semana e índice de cobertura também no bloco Retirada da semana do dashboard."
+    "Prótese → nova página “Componentes de implante”: Ti-Bases, scan bodies, pilares, análogos e mini pilares pedidos para cada paciente, ligados ao cadastro e ao tratamento.",
+    "Tipo, fabricante, conexão e fornecedor escolhidos de listas (sem texto livre); “SIN” e “S.I.N.” viram o mesmo fabricante. Ações rápidas de status (Solicitado pede a previsão de entrega; Recebido e Instalado gravam a data) com histórico.",
+    "Situação do prazo calculada (Atrasado / No prazo / Entregue / Sem previsão), painel com os números da planilha e cartão no dashboard com atrasados e urgentes. Avisos do fluxo digital: scan body × Ti-Base de marcas diferentes e componente compatível sobre implante de outra marca.",
+    "Importar planilha: lê a aba “Solicitações”, casa os pacientes com o cadastro da clínica, unifica fornecedores e fabricantes e mostra o relatório do que entrou. No tratamento, a opção “Usar componentes lançados” soma os Recebidos/Instalados no custo de componentes."
   ]
 }

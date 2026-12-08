@@ -1126,3 +1126,41 @@ body.stock-off [data-stock-only]{display:none!important}
 .pv-todo strong{display:block;font-size:18px;font-family:Georgia,serif;margin:4px 0}
 .pv-tip{position:fixed;z-index:9999;background:#191919;color:#fff;font-size:12px;line-height:1.5;padding:8px 10px;border-radius:10px;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.18);max-width:220px}
 .pv-tip strong{display:block;margin-bottom:2px}
+
+/* Componentes de implante */
+.comp-tabs{margin:0 0 12px}
+.comp-filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.comp-filters .input[type=search]{flex:1 1 220px;min-width:180px}
+.comp-filters .select{flex:0 1 180px}
+.comp-date{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.comp-date .input{width:auto}
+.comp-table .row-actions{flex-wrap:wrap}
+.comp-quick{max-width:150px}
+.comp-cancel td{opacity:.55}
+.comp-cancel td strong{text-decoration:line-through}
+.comp-warn{color:#b4423a;font-weight:700;cursor:help}
+.comp-foot{text-align:right;font-size:13px}
+.comp-late{color:#b4423a;font-weight:700}
+.comp-kpis{grid-template-columns:repeat(4,minmax(0,1fr))!important;margin-bottom:14px}
+.comp-breaks{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.comp-break{padding:0;overflow:hidden}
+.comp-break h4{margin:0;padding:14px 16px 6px;font-size:14px}
+.comp-alert{border:1px solid #e7c48a;background:#fdf6e8;border-radius:10px;padding:8px 10px;margin:0 0 6px;font-size:13px}
+.comp-alert.info{border-color:#b9cfe7;background:#eff5fc}
+.comp-alert.confirm{border-color:#e7b9b4;background:#fdf1ef}
+.comp-total{display:flex;align-items:center;font-weight:700;background:var(--bg,#f6f4ef)}
+.comp-history{margin:4px 0 0;padding-left:18px;font-size:13px;line-height:1.6}
+.comp-dash-list{margin:10px 0 0;padding-left:18px;font-size:13px;line-height:1.9}
+.comp-dash-list .badge{margin-left:4px}
+.comp-dash-list .cell-sub{display:inline;margin-left:4px}
+.comp-treat{border-top:1px dashed var(--line,#e5e0d6);padding-top:8px}
+@media (max-width:760px){
+  .comp-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .comp-breaks{grid-template-columns:1fr}
+  .comp-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .comp-filters>*{min-width:0;width:100%}
+  .comp-filters .input[type=search]{grid-column:1/-1}
+  .comp-date{flex-direction:column;align-items:stretch;gap:2px}
+  .comp-date .input{width:100%}
+  .comp-quick{max-width:none;flex:1 1 auto}
+}
