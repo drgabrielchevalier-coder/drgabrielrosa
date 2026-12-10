@@ -1227,3 +1227,209 @@ body.stock-off [data-stock-only]{display:none!important}
   .comp-sheet th.c-pac,.comp-sheet td.c-pac{left:0;min-width:120px}
 }
 }
+
+/* ===== Agenda clínica — layout da agenda do Protea (assets/css/schedule.css de lá) ===== */
+.schedule-page-body{padding:0;display:flex;flex-direction:column;gap:16px}
+.schedule-board-stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.schedule-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:0;margin:0}
+.schedule-stats>div{border:1px solid var(--line,#d7e0e6);border-radius:12px;padding:12px 14px;background:linear-gradient(180deg,#fbfcfc,#f5f8f7);display:flex;flex-direction:column;gap:4px;min-height:0}
+.schedule-stats strong{display:block;font-size:22px;line-height:1.1;letter-spacing:-.4px;color:#123040}
+.schedule-stats span{font-size:11px;color:var(--muted,#6f828a);line-height:1.3}
+.schedule-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;padding:0;align-items:stretch;position:relative;z-index:5}
+.schedule-filter-dd{position:relative;min-width:0}
+.schedule-filter-trigger{width:100%;min-height:48px;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;gap:0 8px;align-items:center;border:1px solid #d7e0e6;border-radius:10px;background:#fff;padding:8px 11px;text-align:left;font:inherit;cursor:pointer}
+.schedule-filter-trigger:hover{border-color:#9fc4b6}
+.schedule-filter-dd.active .schedule-filter-trigger{border-color:#9fc4b6;background:#f3faf6}
+.schedule-filter-dd.open .schedule-filter-trigger{border-color:#2f6f5d;box-shadow:0 0 0 3px #2f6f5d14}
+.schedule-filter-kicker{grid-column:1;font-size:10px;color:#8a999f;text-transform:uppercase;letter-spacing:.04em}
+.schedule-filter-trigger strong{grid-column:1;font-size:13px;color:#123040;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.schedule-filter-caret{grid-column:2;grid-row:1/span 2;color:#7a8b93;font-size:12px}
+.schedule-filter-panel{position:absolute;top:calc(100% + 6px);left:0;right:0;min-width:220px;max-height:280px;overflow:auto;background:#fff;border:1px solid #d7e0e6;border-radius:12px;box-shadow:0 14px 34px #1230401f;z-index:20;padding:8px}
+.schedule-filter-panel-head{display:flex;justify-content:space-between;align-items:center;padding:4px 6px 8px;font-size:11px;color:#6f828a;border-bottom:1px solid #eef2f3;margin-bottom:6px}
+.schedule-filter-options{display:grid;gap:2px}
+.schedule-menu-option{display:flex;align-items:center;gap:8px;padding:8px 8px;border-radius:8px;font-size:13px;color:#34515c;cursor:pointer}
+.schedule-menu-option:hover{background:#f3faf6}
+.schedule-menu-option input{accent-color:#2f6f5d;margin:0}
+.schedule-filter-empty{font-size:12px;color:#8a999f;padding:8px}
+.schedule-filter-clear{align-self:stretch;min-height:48px;padding-inline:16px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.schedule-dentist-lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start}
+.schedule-day-by-dentist{overflow-x:auto}
+.schedule-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;border:1px solid var(--line,#d7e0e6);border-radius:12px;background:#fbfcfc;padding:10px 12px;margin:0;flex-wrap:wrap}
+.schedule-nav{display:flex;align-items:center;gap:8px;min-width:0}
+.schedule-nav-label{font-size:14px;color:#123040;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:min(420px,52vw)}
+.schedule-day-summary{font-size:12px;color:#6f828a;margin-bottom:12px}
+.schedule-slots{display:grid;gap:8px}
+.schedule-slot{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:start;min-height:64px}
+.schedule-slot-hour{font-size:12px;font-weight:700;color:#7a8b93;padding-top:14px}
+.schedule-slot-body{display:grid;gap:8px;min-width:0}
+.schedule-slot-empty{border:1px dashed #d5e0e4;background:#f8fafb;border-radius:10px;padding:14px 12px;color:#8a999f;font:inherit;text-align:left;cursor:pointer}
+.schedule-slot-empty:hover{border-color:#9fc4b6;color:#2f6f5d;background:#f3faf6}
+.schedule-card{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;border:1px solid #dfe8ea;border-radius:12px;padding:12px 14px;background:#fff;text-align:left;font:inherit;cursor:pointer;box-shadow:0 1px 0 #20384208}
+.schedule-card:hover{border-color:#b7d4c8;box-shadow:0 8px 22px #2038420d}
+.schedule-card-time{display:flex;flex-direction:column;align-items:flex-start;gap:2px;color:#2f6f5d}
+.schedule-card-time strong{font-size:15px;line-height:1}
+.schedule-card-time span{font-size:10px;color:#8a999f}
+.schedule-card-main{min-width:0}
+.schedule-card-main strong{display:block;font-size:13px;color:#123040}
+.schedule-card-main p{margin:3px 0 0;font-size:11px;color:#6f828a}
+.schedule-card-main small{display:block;margin-top:3px;font-size:11px;color:#8a999f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.schedule-card-meta{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.schedule-type,.schedule-status{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:650;white-space:nowrap}
+.st-consulta{background:#e8f4ef;color:#2f6f5d}
+.st-retorno{background:#eef4fb;color:#4f6f93}
+.st-prova{background:#fff4e5;color:#9a6b24}
+.st-procedimento{background:#f3eef8;color:#73558d}
+.st-avaliacao{background:#eef7fb;color:#3d7b8f}
+.st-outro{background:#f0f2f4;color:#6d7b82}
+.schedule-status:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:5px}
+.ss-scheduled{background:#eef4fb;color:#5e7fa8}
+.ss-confirmed{background:#e7f5ee;color:#3f8467}
+.ss-waiting{background:#fff6e4;color:#9d7b35}
+.ss-rescheduled{background:#f5edf9;color:#8c65a1}
+.ss-missed{background:#fdeceb;color:#b75b54}
+.ss-completed{background:#e6f4ed;color:#47836a}
+.ss-canceled{background:#edf0f1;color:#8b9599}
+.schedule-card.ss-canceled{opacity:.62}
+.schedule-untimed{margin-bottom:16px;padding:12px;border:1px solid #e4ece8;border-radius:12px;background:#f8fbf9}
+.schedule-untimed h3{margin:0 0 10px;font-size:12px;color:#6f828a;font-weight:650}
+.schedule-week-board{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.schedule-week-col{border:1px solid #e1e8ea;border-radius:12px;background:#fff;min-height:280px;display:flex;flex-direction:column}
+.schedule-week-col.is-today{border-color:#9fc4b6;box-shadow:inset 0 0 0 1px #d7ebe2}
+.schedule-week-col header{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #edf1f2}
+.schedule-week-col header strong{font-size:11px;text-transform:uppercase;color:#7a8b93;letter-spacing:.04em}
+.schedule-week-col header span{font-size:16px;font-weight:700;color:#123040}
+.schedule-week-list{display:grid;gap:8px;padding:10px;align-content:start;flex:1}
+.schedule-week-list .schedule-card{grid-template-columns:1fr;padding:10px}
+.schedule-week-list .schedule-card-time{display:none}
+.schedule-month-board{overflow-x:auto}
+.schedule-weekdays,.schedule-month-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-width:720px}
+.schedule-weekdays span{text-align:center;padding:8px 4px;font-size:10px;color:#87959b;text-transform:uppercase;letter-spacing:.5px}
+.schedule-month-cell{min-height:108px;border-top:1px solid #e9eeef;border-left:1px solid #e9eeef;padding:8px;background:#fff;text-align:left;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px;align-items:stretch}
+.schedule-month-cell:nth-child(7n){border-right:1px solid #e9eeef}
+.schedule-month-grid .schedule-month-cell:nth-last-child(-n+7){border-bottom:1px solid #e9eeef}
+.schedule-month-cell.empty-cell{background:#fafbfb;cursor:default}
+.schedule-month-cell.today-cell{background:#f2f8f5}
+.schedule-month-pill{display:block;width:100%;border-radius:5px;padding:3px 5px;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#eef4fb;color:#4f6f93}
+.schedule-month-pill.ss-confirmed{background:#e7f5ee;color:#3f8467}
+.schedule-month-pill.ss-waiting,.schedule-month-pill.ss-rescheduled{background:#fff6e4;color:#9d7b35}
+.schedule-month-pill.ss-missed{background:#fdeceb;color:#b75b54}
+.schedule-month-pill.ss-completed{background:#e6f4ed;color:#47836a}
+@media(max-width:1100px){
+  .schedule-week-board{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .schedule-filters{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .schedule-filter-clear{grid-column:1/-1;justify-self:stretch}
+}
+@media(max-width:760px){
+  .schedule-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .schedule-filters{grid-template-columns:1fr;gap:8px}
+  .schedule-filter-clear{width:100%;min-height:44px}
+  .schedule-card{grid-template-columns:52px minmax(0,1fr)}
+  .schedule-card-meta{grid-column:2;flex-direction:row;flex-wrap:wrap;justify-content:flex-start}
+  .schedule-week-board{grid-template-columns:1fr}
+  .schedule-slot{grid-template-columns:48px minmax(0,1fr)}
+  .schedule-page-body{padding:0 14px 18px;gap:14px}
+  .schedule-nav-label{max-width:46vw;font-size:13px}
+}
+.schedule-dentist-lanes{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start}
+.schedule-dentist-lane{border:1px solid #e1e8ea;border-radius:14px;background:#fff;overflow:hidden;min-width:0}
+.schedule-dentist-lane>header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #edf1f2;background:linear-gradient(180deg,#f8fbf9,#fff)}
+.schedule-dentist-avatar{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#123040;color:#fff;font-size:11px;font-weight:700;flex:0 0 auto}
+.schedule-dentist-lane>header>div:not(.schedule-dentist-avatar){min-width:0;flex:1}
+.schedule-dentist-lane>header strong{display:block;font-size:13px;color:#123040}
+.schedule-dentist-lane>header small{display:block;font-size:11px;color:#6f828a;margin-top:1px}
+.schedule-dentist-lane-body{padding:10px 12px 14px}
+.schedule-dentist-lane .schedule-slot{grid-template-columns:48px minmax(0,1fr);gap:8px;min-height:52px}
+.schedule-dentist-lane .schedule-card{grid-template-columns:48px minmax(0,1fr);padding:10px}
+.schedule-dentist-lane .schedule-card-meta{grid-column:2;flex-direction:row;flex-wrap:wrap;justify-content:flex-start}
+.schedule-smart-panel{margin:0;padding:12px 14px;border:1px solid #d5e3e8;border-radius:14px;background:linear-gradient(180deg,#f7fbfc,#eef6f4)}
+.schedule-smart-head{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:8px}
+.schedule-smart-kicker{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#7a8b93;margin-bottom:2px}
+.schedule-smart-head strong{display:block;font-size:14px;color:#123040;line-height:1.2}
+.schedule-smart-tips{margin:0;padding:0;list-style:none;display:grid;gap:6px;color:#35515c}
+.schedule-smart-tips li{position:relative;padding:8px 10px 8px 28px;border-radius:10px;background:#fff;border:1px solid #e2ece8;font-size:13px;line-height:1.4}
+.schedule-smart-tips li::before{content:"";position:absolute;left:12px;top:14px;width:6px;height:6px;border-radius:50%;background:#2f6f5d}
+.schedule-smart-tips li strong{font-weight:650;color:#123040}
+/* agenda: peças que no Protea vêm do tema (segmented, icon-button) + cirurgia + WhatsApp + IA */
+.st-cirurgia{background:#fbe9e7;color:#a2493c}
+.ag-tabs{margin:0 0 14px}
+.ag-count{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:999px;background:#cf5e49;color:#fff;font-size:10px;padding:0 5px;margin-left:4px}
+.ag-segmented{display:inline-flex;border:1px solid #d7e0e6;border-radius:10px;overflow:hidden;background:#fff}
+.ag-segmented button{border:0;background:transparent;padding:8px 14px;font:inherit;font-size:13px;color:#34515c;cursor:pointer}
+.ag-segmented button+button{border-left:1px solid #e3e9ec}
+.ag-segmented button.active{background:#123040;color:#fff}
+.ag-icon-btn{width:34px;height:34px;border:1px solid #d7e0e6;border-radius:10px;background:#fff;cursor:pointer;font:inherit;color:#123040}
+.ag-icon-btn:hover{border-color:#9fc4b6;background:#f3faf6}
+.ag-wa-mark{font-size:10px;font-weight:650;color:#1f8b4c;white-space:nowrap}
+.link-btn{border:0;background:none;padding:0;color:#2f6f5d;font:inherit;font-weight:650;cursor:pointer;text-decoration:underline}
+.schedule-card-meta .schedule-type,.schedule-card-meta .schedule-status{line-height:1.2}
+.ag-form .ag-new{display:grid;gap:6px;margin-top:6px}
+.ag-form-actions{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:10px}
+.btn.danger{color:var(--red);border-color:#e7c3c0}
+/* WhatsApp */
+.ag-wa{display:flex;flex-direction:column;gap:12px}
+.ag-wa-banner{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:12px 14px;border:1px solid #cfe7d6;border-radius:14px;background:linear-gradient(180deg,#f4fbf6,#eaf6ee)}
+.ag-wa-banner strong{display:block;color:#14512a;font-size:14px}
+.ag-wa-banner span{display:block;font-size:12.5px;color:#35515c;line-height:1.45;margin-top:2px}
+.ag-h{margin:8px 0 0;font-size:14px;color:#123040;display:flex;align-items:center;gap:8px}
+.ag-h span{font-size:11px;background:#eef2f3;color:#5f727a;border-radius:999px;padding:2px 8px}
+.ag-msg-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
+.ag-msg{border:1px solid #dfe8ea;border-radius:14px;background:#fff;padding:12px;display:flex;flex-direction:column;gap:10px}
+.ag-msg.postop{border-left:4px solid #a2493c}
+.ag-msg.confirm{border-left:4px solid #25D366}
+.ag-msg header{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center}
+.ag-msg header strong{display:block;font-size:14px;color:#123040}
+.ag-msg header small{display:block;font-size:11.5px;color:#6f828a}
+.ag-msg-kind{grid-row:1/span 2;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;background:#f0f4f5;color:#34515c;border-radius:8px;padding:6px 8px}
+.ag-msg.confirm .ag-msg-kind{background:#e6f7ec;color:#1f8b4c}
+.ag-msg.postop .ag-msg-kind{background:#fbe9e7;color:#a2493c}
+.ag-msg-phone{grid-column:2;font-size:11.5px;color:#1f8b4c;font-weight:650}
+.ag-msg-phone.no{color:#b75b54}
+.ag-msg-text{font-size:13px;line-height:1.45;resize:vertical;min-height:90px;background:#f7fbf8}
+.ag-msg-actions{display:flex;flex-wrap:wrap;gap:6px}
+.btn.wa{background:#25D366;border-color:#25D366;color:#fff}
+.ag-msg-note{margin:0;font-size:12.5px;color:#5f727a}
+.ag-late{color:#b75b54;font-weight:700}
+.ag-upcoming{margin:0;padding-left:18px;font-size:13px;line-height:1.8;color:#35515c}
+.empty.compact{padding:14px;font-size:13px}
+/* Modelos e IA */
+.ag-models{display:flex;flex-direction:column;gap:14px}
+.ag-ai-box{border:1px solid #cdd9f2;border-radius:16px;padding:16px;background:linear-gradient(180deg,#f7f9ff,#eef3ff)}
+.ag-ai-head{display:flex;gap:12px;align-items:center;margin-bottom:10px}
+.ag-ai-icon{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#123040;color:#fff;font-size:16px}
+.ag-ai-head strong{display:block;font-size:15px;color:#123040}
+.ag-ai-head small{display:block;font-size:12px;color:#5f6f86}
+.ag-ai-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.ag-ai-quick{display:flex;flex-wrap:wrap;gap:6px}
+.ag-ai-quick button{border:1px solid #d5dcef;background:#fff;border-radius:999px;padding:6px 10px;font:inherit;font-size:12px;color:#34465c;cursor:pointer}
+.ag-ai-quick button:hover{border-color:#123040}
+.ag-ai-proposal{margin-top:12px;border-top:1px dashed #cdd9f2;padding-top:12px}
+.ag-ai-proposal-head strong{display:block;color:#123040}
+.ag-ai-proposal-head small{display:block;color:#5f6f86;margin:2px 0 8px}
+.ag-preview-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.ag-preview-pair label{display:block;font-size:11px;color:#6f828a;margin-bottom:4px}
+.ag-bubble{background:#dcf8c6;border-radius:10px 10px 10px 2px;padding:10px 12px;font-size:13px;line-height:1.45;color:#111;box-shadow:0 1px 0 rgba(0,0,0,.08);white-space:normal;word-break:break-word}
+.ag-warn{color:#a2493c;font-size:12px;margin:6px 0 0}
+.ag-ai-style{margin-top:12px;font-size:13px}
+.ag-ai-style summary{cursor:pointer;color:#34465c;font-weight:650}
+.ag-ai-style textarea{margin:8px 0}
+.ag-auto{padding:14px 16px}
+.ag-auto>div{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ag-auto p{margin:6px 0 0;font-size:13px;color:#5f727a;line-height:1.5}
+.ag-off{font-size:11px;font-weight:700;background:#edf0f1;color:#6d7b82;border-radius:999px;padding:4px 10px}
+.ag-settings,.ag-templates{padding:14px 16px}
+.ag-settings h3,.ag-templates h3{margin:0 0 10px;font-size:15px}
+.ag-steps{display:flex;flex-wrap:wrap;gap:8px 18px}
+.ag-steps small{color:var(--muted)}
+.ag-templates code{font-size:11px;background:#f1f3f4;border-radius:5px;padding:1px 5px;margin:2px;display:inline-block}
+.ag-tpl{border-top:1px solid var(--line);padding:12px 0}
+.ag-tpl-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;font-size:13px}
+.ag-tpl textarea{font-size:13px;line-height:1.45}
+@media(max-width:760px){
+  .ag-wa-banner{flex-direction:column;align-items:stretch}
+  .ag-msg-list{grid-template-columns:1fr}
+  .ag-preview-pair{grid-template-columns:1fr}
+  .schedule-toolbar{flex-direction:column;align-items:stretch}
+  .ag-segmented{align-self:stretch}
+  .ag-segmented button{flex:1}
+  .schedule-dentist-lanes{grid-template-columns:1fr}
+}
