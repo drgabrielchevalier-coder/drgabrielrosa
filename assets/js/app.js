@@ -72,6 +72,7 @@ const seed = {
   nfImports:[],
   stockLedger:[],
   componentOrders:[],
+  appointments:[],
   // Sela históricos empacotados — não reimportar após limpeza operacional
   imports:{
     allonHistoricoV2:{at:todayISO(),added:0,total:0,source:'ops-wipe',sealed:true},
@@ -368,8 +369,8 @@ function storeLocalState(){
  */
 const BACKUP_KEY='chevalier_gestao_backup_local';
 const SEED_REMINDERS=new Set(['reavaliar planejamento cbct','entrega protetico / prova','lembrete de retorno pos-cirurgico']);
-const MERGE_KEYS=['people','patients','costs','withdrawals','componentOrders','procedures','materials','payroll','prostheses','reminders','plans','importBatches','nfImports','stockLedger'];
-const MERGE_LABELS={componentOrders:'componentes de implante',withdrawals:'retiradas',people:'pacientes cadastrados',patients:'tratamentos',costs:'custos',procedures:'procedimentos',materials:'materiais',payroll:'folha',prostheses:'próteses',reminders:'lembretes',plans:'planos',importBatches:'lotes de importação',nfImports:'NF-e importadas',stockLedger:'movimentos de estoque'};
+const MERGE_KEYS=['people','patients','costs','withdrawals','componentOrders','appointments','procedures','materials','payroll','prostheses','reminders','plans','importBatches','nfImports','stockLedger'];
+const MERGE_LABELS={componentOrders:'componentes de implante',appointments:'agendamentos',withdrawals:'retiradas',people:'pacientes cadastrados',patients:'tratamentos',costs:'custos',procedures:'procedimentos',materials:'materiais',payroll:'folha',prostheses:'próteses',reminders:'lembretes',plans:'planos',importBatches:'lotes de importação',nfImports:'NF-e importadas',stockLedger:'movimentos de estoque'};
 function mergeNorm(v){ return String(v??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim(); }
 function mergeSig(key,x){
   if(!x||typeof x!=='object') return '';
@@ -379,6 +380,7 @@ function mergeSig(key,x){
   if(key==='procedures'||key==='materials') return key+'|'+mergeNorm(x.name);
   if(key==='reminders') return 're|'+mergeNorm(x.title)+'|'+(x.date||'')+'|'+(x.time||'');
   if(key==='componentOrders' && window.ChevalierComponents) return ChevalierComponents.mergeSignature(x);
+  if(key==='appointments' && window.ChevalierAgenda) return ChevalierAgenda.mergeSignature(x);
   return '';
 }
 /** O que existe em `local` e não existe em `base` (por id e por assinatura). */
@@ -399,7 +401,7 @@ function stateDiff(local, base){
       if(key==='reminders' && SEED_REMINDERS.has(mergeNorm(x.title))) return; // exemplos criados em cada aparelho
 
       // mesmo paciente cadastrado nos dois aparelhos com ids diferentes: compara pelo id do banco
-      const g=mergeSig(key,(key==='componentOrders'&&x.personId&&out.personMap[x.personId])?{...x,personId:out.personMap[x.personId]}:x);
+      const g=mergeSig(key,((key==='componentOrders'||key==='appointments')&&x.personId&&out.personMap[x.personId])?{...x,personId:out.personMap[x.personId]}:x);
       if(g && sigs.has(g)){ if(key==='people' && x.id) out.personMap[x.id]=sigs.get(g).id; return; }
       if(g) sigs.set(g,x);
       add.push(x);
@@ -505,7 +507,7 @@ async function openSyncDiagnostics(){
       <div><span>Alterações ainda não enviadas</span><strong>${sync.dirty?'Sim':'Não'}</strong></div>
       <div><span>Última gravação no banco</span><strong>${sync.lastOkAt?new Date(sync.lastOkAt).toLocaleString('pt-BR'):'—'}</strong></div>
       <div><span>Cópia local</span><strong>${kb} KB${sync.localFull?' · não coube no aparelho':''}</strong></div>
-      <div><span>Dados mostrados aqui</span><strong>${(state.people||[]).length} pacientes · ${(state.patients||[]).length} tratamentos · ${(state.costs||[]).length} custos · ${(state.componentOrders||[]).length} componentes</strong></div>
+      <div><span>Dados mostrados aqui</span><strong>${(state.people||[]).length} pacientes · ${(state.patients||[]).length} tratamentos · ${(state.costs||[]).length} custos · ${(state.componentOrders||[]).length} componentes · ${(state.appointments||[]).length} agendamentos</strong></div>
     </div>
     ${mergeHtml}
     ${sync.lastError?`<p class="field-hint" style="margin-top:12px"><strong>Último problema:</strong> ${esc(sync.lastError)}</p>`:''}
@@ -4985,7 +4987,7 @@ function renderAll(){
   try{
     if(window.ChevalierPlan){ChevalierPlan.ensureCollections();ChevalierPlan.seedDefaults();ChevalierPlan.bindUi();}
   }catch(e){ console.warn('ChevalierPlan init', e); }
-  renderDashboard();renderPatients();renderClinics();renderProcedures();renderOrcamento();renderService();renderPrivate();renderTrabalhos();renderLab();renderEntregas();renderTimeline();renderReceivables();renderCosts();renderProvisions();if(typeof renderComponents==='function'){try{renderComponents();}catch(e){console.warn('componentes',e);}}renderPayroll();renderReports();renderMaterials();renderStock();renderBanco();renderSettings();
+  renderDashboard();renderPatients();renderClinics();renderProcedures();renderOrcamento();renderService();renderPrivate();renderTrabalhos();renderLab();renderEntregas();renderTimeline();renderReceivables();renderCosts();renderProvisions();if(typeof renderComponents==='function'){try{renderComponents();}catch(e){console.warn('componentes',e);}}if(typeof renderAgenda==='function'){try{renderAgenda();}catch(e){console.warn('agenda',e);}}renderPayroll();renderReports();renderMaterials();renderStock();renderBanco();renderSettings();
   try{
     if(window.ChevalierPlan){ChevalierPlan.renderCalendario();ChevalierPlan.renderPlanejamento();}
   }catch(e){ console.warn('ChevalierPlan render', e); }
@@ -5002,7 +5004,7 @@ function syncMobileNav(page){
 const NAV_GROUP_PAGES={
   inicio:['dashboard'],
   pacientes:['pacientes'],
-  agenda:['calendario','planejamento'],
+  agenda:['agenda','calendario','planejamento'],
   tratamentos:['orcamento','planejamento','particular','prestacao'],
   protese:['trabalhos','protese','componentes','entregas','timeline','consulta'],
   financeiro:['relatorios','recebiveis','custos','provisoes','prestacao','folha'],
@@ -5012,7 +5014,8 @@ const NAV_GROUP_PAGES={
 const PAGE_META={
   dashboard:{module:'Início',title:'Dashboard'},
   pacientes:{module:'Pacientes',title:'Todos os pacientes'},
-  calendario:{module:'Agenda',title:'Agenda clínica'},
+  agenda:{module:'Agenda',title:'Agenda clínica'},
+  calendario:{module:'Agenda',title:'Calendário de lembretes'},
   planejamento:{module:'Agenda',title:'Lembretes e planejamento'},
   orcamento:{module:'Tratamentos',title:'Orçamentos'},
   particular:{module:'Tratamentos',title:'Atendimentos particulares'},

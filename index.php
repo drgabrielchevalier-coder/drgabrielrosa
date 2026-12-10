@@ -82,7 +82,8 @@ window.CHEVALIER_CSRF=<?= json_encode($chevalierCsrf, JSON_HEX_TAG|JSON_HEX_AMP|
           <span class="nav-chevron" aria-hidden="true"></span>
         </button>
         <div class="nav-items" id="navItems-agenda" role="group" aria-labelledby="navLabel-agenda">
-          <button type="button" class="nav-btn" data-page="calendario" title="Agenda clínica"><span class="nav-icon" aria-hidden="true">◷</span><span class="nav-btn-label">Agenda clínica</span></button>
+          <button type="button" class="nav-btn" data-page="agenda" title="Agenda clínica"><span class="nav-icon" aria-hidden="true">◷</span><span class="nav-btn-label">Agenda clínica</span><span class="nav-badge" id="badgeAgenda" hidden title="Mensagens de WhatsApp para enviar">0</span></button>
+          <button type="button" class="nav-btn" data-page="calendario" title="Calendário de lembretes"><span class="nav-icon" aria-hidden="true">◴</span><span class="nav-btn-label">Calendário de lembretes</span></button>
           <button type="button" class="nav-btn" data-page="planejamento" title="Lembretes e planejamento"><span class="nav-icon" aria-hidden="true">⌖</span><span class="nav-btn-label">Lembretes</span></button>
           <button type="button" class="nav-btn" data-nav-action="novo-lembrete" title="Novo lembrete"><span class="nav-icon" aria-hidden="true">＋</span><span class="nav-btn-label">Novo lembrete</span></button>
         </div>
@@ -225,6 +226,18 @@ window.CHEVALIER_CSRF=<?= json_encode($chevalierCsrf, JSON_HEX_TAG|JSON_HEX_AMP|
               </div>
             </div>
             <div class="block-body" id="weeklyDrawCard"></div>
+          </section>
+
+          <section class="block" id="agendaDashBlock" hidden>
+            <div class="block-head">
+              <div class="step" aria-hidden="true">◷</div>
+              <div>
+                <h3>Agenda de hoje</h3>
+                <p>Atendimentos do dia e mensagens de WhatsApp (confirmação e pós-operatório) para enviar.</p>
+              </div>
+              <div class="right"><button type="button" class="btn small" onclick="go('agenda')">Abrir</button></div>
+            </div>
+            <div class="block-body" id="agendaDashCard"></div>
           </section>
 
           <section class="block" id="compDashBlock" hidden>
@@ -633,6 +646,17 @@ window.CHEVALIER_CSRF=<?= json_encode($chevalierCsrf, JSON_HEX_TAG|JSON_HEX_AMP|
       </section>
 
       <!-- ENTREGAS -->
+      <section class="page" id="page-agenda">
+        <div class="page-head">
+          <div><h2>Agenda clínica</h2><p>Organize consultas, retornos, provas, procedimentos e cirurgias — com confirmação e pós-operatório pelo WhatsApp.</p></div>
+          <div class="page-actions">
+            <button class="btn" onclick="openAgendaAi()" title="Caixinha da IA para as mensagens">✦ IA</button>
+            <button class="btn primary" onclick="openAppointmentModal()">＋ Novo agendamento</button>
+          </div>
+        </div>
+        <div class="flow" id="agendaBody"></div>
+      </section>
+
       <section class="page" id="page-componentes">
         <div class="page-head">
           <div><h2>Componentes de implante</h2><p>Ti-Bases, scan bodies, pilares, análogos e mini pilares pedidos para cada paciente: prazo, status e custo do caso.</p></div>
@@ -1174,7 +1198,7 @@ window.CHEVALIER_CSRF=<?= json_encode($chevalierCsrf, JSON_HEX_TAG|JSON_HEX_AMP|
 
 <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Navegação principal">
   <button type="button" class="mb-nav-btn active" data-page="dashboard"><span>◫</span>Início</button>
-  <button type="button" class="mb-nav-btn" data-page="calendario"><span>◷</span>Agenda</button>
+  <button type="button" class="mb-nav-btn" data-page="agenda"><span>◷</span>Agenda</button>
   <button type="button" class="mb-nav-btn" data-page="planejamento"><span>⌖</span>Plano</button>
   <button type="button" class="mb-nav-btn" data-page="pacientes"><span>◉</span>Pacientes</button>
   <button type="button" class="mb-nav-btn" id="mbMenuBtn"><span>☰</span>Menu</button>
@@ -1200,8 +1224,10 @@ window.CHEVALIER_CSRF=<?= json_encode($chevalierCsrf, JSON_HEX_TAG|JSON_HEX_AMP|
 <script src="<?= chevalier_asset_url('assets/js/cost-link.js') ?>"></script>
 <script src="<?= chevalier_asset_url('assets/js/batch-receive.js') ?>"></script>
 <script src="<?= chevalier_asset_url('assets/js/component-orders.js') ?>"></script>
+<script src="<?= chevalier_asset_url('assets/js/agenda-core.js') ?>"></script>
 <script src="<?= chevalier_asset_url('assets/js/app.js') ?>"></script>
 <script src="<?= chevalier_asset_url('assets/js/component-orders-ui.js') ?>"></script>
+<script src="<?= chevalier_asset_url('assets/js/agenda-ui.js') ?>"></script>
 <script src="<?= chevalier_asset_url('assets/js/import-assist.js') ?>"></script>
 <script src="<?= chevalier_asset_url('assets/js/update-manager.js') ?>" defer></script>
 </body>

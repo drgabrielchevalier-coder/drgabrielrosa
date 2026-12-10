@@ -1,11 +1,12 @@
 {
-  "version": "2.34.1",
-  "name": "Componentes igual à planilha",
-  "releasedAt": "2026-12-08",
+  "version": "2.35.0",
+  "name": "Agenda clínica + WhatsApp",
+  "releasedAt": "2026-12-10",
   "changes": [
-    "Componentes de implante agora seguem a planilha: abas Painel, Solicitações e Listas, com as mesmas colunas na mesma ordem (etiqueta colorida, Data solic., Paciente, Dente… CLINICA, OBS).",
-    "Etiquetas LAB, SCAN, REESCAN e RETRAB e os marcadores só de cor na 1ª coluna; Status e Prioridade com as cores da planilha e editáveis na própria célula; linha cancelada em vermelho; OBS destacada em amarelo; referência como 126.143.",
-    "Painel de acompanhamento igual ao da planilha: 8 indicadores, tabelas por status, prioridade, tipo de componente e fabricante (todas as linhas, com TOTAL) e o gráfico “Itens por status”.",
-    "Importação traz as etiquetas, as cores, o destaque da OBS, o dente como foi digitado e o total digitado à mão; cada texto da coluna CLINICA (ex.: GF) é ligado a uma clínica do painel na revisão, e “Cremer” e “Dental Cremer” viram um só fornecedor."
+    "Nova Agenda clínica no menu Agenda, no layout da agenda do Protea: visões Dia, Semana e Mês, filtros por tipo, clínica e status, indicadores (hoje, semana, confirmados, a confirmar) e insights com horários livres e conflitos.",
+    "No dia, a agenda separa colunas por clínica; cada agendamento tem tipo (consulta, retorno, prova, procedimento, cirurgia, avaliação), status, duração, telefone e tratamento ligado. Cadastro rápido de paciente no próprio formulário.",
+    "Aba WhatsApp: confirmação da consulta (1 dia antes) e acompanhamento pós-cirúrgico (mesmo dia, 1º, 3º e 7º dia) gerados automaticamente. Copiar, abrir no WhatsApp com o texto pronto, marcar enviada e registrar a resposta (confirmou, remarcar, cancelou).",
+    "Aba Modelos e IA: caixinha da IA para dizer como quer a mensagem (tom, tamanho, cuidados) e ela reescreve o modelo, com prévia antes de usar. Modelos editáveis, assinatura e etapas do pós-operatório configuráveis.",
+    "Envio automático pelo WhatsApp fica desligado por enquanto: depende de conectar uma API do WhatsApp. A IA só recebe o modelo com {variáveis}, nunca dados de pacientes."
   ]
 }

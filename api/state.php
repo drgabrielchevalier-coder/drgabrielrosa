@@ -132,7 +132,11 @@ if ($method === 'POST') {
         $exComponents = isset($existing['componentOrders']) && is_array($existing['componentOrders']) ? count($existing['componentOrders']) : 0;
         $inComponents = array_key_exists('componentOrders', $data) && is_array($data['componentOrders']) ? $data['componentOrders'] : null;
         $wipeComponents = $exComponents >= 3 && is_array($inComponents) && count($inComponents) === 0;
-        if ($suspiciousEmptyPatients || $missingCore || $wipeClinics || $wipeComponents) {
+        // Agenda: mesma proteção
+        $exAppointments = isset($existing['appointments']) && is_array($existing['appointments']) ? count($existing['appointments']) : 0;
+        $inAppointments = array_key_exists('appointments', $data) && is_array($data['appointments']) ? $data['appointments'] : null;
+        $wipeAppointments = $exAppointments >= 3 && is_array($inAppointments) && count($inAppointments) === 0;
+        if ($suspiciousEmptyPatients || $missingCore || $wipeClinics || $wipeComponents || $wipeAppointments) {
             http_response_code(409);
             echo json_encode([
                 'ok' => false,
@@ -140,6 +144,7 @@ if ($method === 'POST') {
                 'code' => 'STATE_WIPE_GUARD',
                 'existingPatients' => $exCount,
                 'existingComponents' => $exComponents,
+                'existingAppointments' => $exAppointments,
                 'csrf' => chevalier_csrf_token(),
             ], JSON_UNESCAPED_UNICODE);
             exit;
@@ -153,6 +158,9 @@ if ($method === 'POST') {
         }
         if (!array_key_exists('componentOrders', $data) && isset($existing['componentOrders'])) {
             $data['componentOrders'] = $existing['componentOrders'];
+        }
+        if (!array_key_exists('appointments', $data) && isset($existing['appointments'])) {
+            $data['appointments'] = $existing['appointments'];
         }
         if (!isset($data['schemaVersion']) && isset($existing['schemaVersion'])) {
             $data['schemaVersion'] = $existing['schemaVersion'];
