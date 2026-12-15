@@ -5137,9 +5137,9 @@ function updateBreadcrumb(page){
   const moduleKey=Object.entries(NAV_GROUP_PAGES).find(([,pages])=>pages.includes(page))?.[0];
   const moduleLabel=meta.module||NAV_GROUP_LABELS[moduleKey]||'Início';
   box.innerHTML=`<ol class="breadcrumb-list">
-    <li><button type="button" class="breadcrumb-link" onclick="go('dashboard')">Início</button></li>
+    <li><button type="button" class="breadcrumb-link" onclick="go('dashboard')">Workspace</button></li>
     ${page==='dashboard'?'':`<li><span class="breadcrumb-sep" aria-hidden="true">/</span><span class="breadcrumb-module">${esc(moduleLabel)}</span></li>`}
-    <li aria-current="page"><span class="breadcrumb-sep" aria-hidden="true">/</span><span class="breadcrumb-current">${esc(meta.title)}</span></li>
+    <li aria-current="page"><span class="breadcrumb-sep" aria-hidden="true">/</span><span class="breadcrumb-current">${esc(page==='dashboard'?'Visão geral':meta.title)}</span></li>
   </ol>`;
 }
 function initNavGroups(){

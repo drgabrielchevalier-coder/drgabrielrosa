@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Preview · Layout estilo Prótea — Dr Gabriel Rosa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;550;600;650&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/app.css">
+<link rel="stylesheet" href="assets/css/protea-layout.css">
+<style>
+  .preview-banner{
+    position:fixed;top:0;left:0;right:0;z-index:100;
+    background:#141513;color:#f3efe6;padding:10px 18px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    font:500 13px/1.3 Inter,system-ui,sans-serif;
+    border-bottom:1px solid rgba(196,176,134,.35)
+  }
+  .preview-banner strong{color:#c4b086;font-weight:600}
+  .preview-banner span{color:#aeb2aa}
+  body{padding-top:44px}
+  .sidebar{top:44px;height:calc(100vh - 44px)}
+  .topbar{top:44px}
+</style>
+</head>
+<body>
+<div class="preview-banner">
+  <div><strong>Preview de layout</strong> — estilo Prótea · paleta Dr Gabriel Rosa · site público inalterado</div>
+  <span>Não é produção · sem dados reais</span>
+</div>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <button type="button" class="brand-link" title="Ir ao dashboard">
+        <img class="brand-mark-img" src="assets/img/logo-mark-sidebar.png" alt="">
+        <span class="brand-text">
+          <strong>Dr Gabriel Rosa</strong>
+          <small>Reabilitação oral &amp; estética</small>
+        </span>
+      </button>
+      <button type="button" class="sidebar-compact-btn" title="Recolher menu"><span aria-hidden="true">‹</span></button>
+    </div>
+    <div class="workspace">
+      <span class="workspace-icon" aria-hidden="true">✚</span>
+      <div><strong>Gestão clínica</strong><small>Workspace ativo</small></div>
+      <span class="status-dot" aria-hidden="true"></span>
+    </div>
+    <div class="nav-caption">Navegação</div>
+    <nav class="sidebar-nav" aria-label="Menu principal">
+      <div class="nav-group">
+        <button type="button" class="nav-label" aria-expanded="true">
+          <span class="nav-group-icon">◫</span><span class="nav-group-title">Início</span><span class="nav-chevron"></span>
+        </button>
+        <div class="nav-items">
+          <button type="button" class="nav-btn active"><span class="nav-icon">◫</span><span class="nav-btn-label">Dashboard</span></button>
+          <button type="button" class="nav-btn"><span class="nav-icon">♧</span><span class="nav-btn-label">Pendências</span><span class="nav-badge">3</span></button>
+        </div>
+      </div>
+      <div class="nav-group">
+        <button type="button" class="nav-label" aria-expanded="true">
+          <span class="nav-group-icon">◉</span><span class="nav-group-title">Pacientes</span><span class="nav-chevron"></span>
+        </button>
+        <div class="nav-items">
+          <button type="button" class="nav-btn"><span class="nav-icon">◉</span><span class="nav-btn-label">Todos os pacientes</span></button>
+          <button type="button" class="nav-btn"><span class="nav-icon">＋</span><span class="nav-btn-label">Novo paciente</span></button>
+        </div>
+      </div>
+      <div class="nav-group">
+        <button type="button" class="nav-label" aria-expanded="false">
+          <span class="nav-group-icon">◷</span><span class="nav-group-title">Agenda</span><span class="nav-chevron"></span>
+        </button>
+      </div>
+      <div class="nav-group">
+        <button type="button" class="nav-label" aria-expanded="false">
+          <span class="nav-group-icon">▣</span><span class="nav-group-title">Tratamentos</span><span class="nav-chevron"></span>
+        </button>
+      </div>
+      <div class="nav-group">
+        <button type="button" class="nav-label" aria-expanded="false">
+          <span class="nav-group-icon">⌁</span><span class="nav-group-title">Prótese</span><span class="nav-chevron"></span>
+        </button>
+      </div>
+      <div class="nav-group">
+        <button type="button" class="nav-label" aria-expanded="false">
+          <span class="nav-group-icon">◈</span><span class="nav-group-title">Financeiro</span><span class="nav-chevron"></span>
+        </button>
+      </div>
+    </nav>
+    <div class="sidebar-foot">
+      <button type="button" class="nav-btn sidebar-foot-btn"><span class="nav-icon">⚙</span><span class="nav-btn-label">Configurações</span></button>
+      <div class="sidebar-foot-meta">
+        <span class="avatar">GA</span>
+        <div class="meta-copy">
+          <strong>Dr Gabriel Rosa</strong>
+          <p>gabriel · <a href="#" class="sidebar-logout">Sair</a></p>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <ol class="breadcrumb-list">
+            <li><button type="button" class="breadcrumb-link">Workspace</button></li>
+            <li class="breadcrumb-sep" aria-hidden="true">/</li>
+            <li aria-current="page"><span class="breadcrumb-current">Visão geral</span></li>
+          </ol>
+        </nav>
+      </div>
+      <div class="topbar-right">
+        <div class="search"><span>⌕</span><input type="search" placeholder="Buscar paciente, clínica, procedimento..." value=""></div>
+        <div class="top-date">14 dez 2026</div>
+        <button type="button" class="sync-status">Banco MySQL</button>
+        <button class="icon-btn has-notif" data-count="2" title="Notificações">♧</button>
+        <button class="btn primary">＋ Novo</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <section class="page active">
+        <div class="page-head">
+          <div>
+            <h2>Bom dia, Gabriel</h2>
+            <p>O que precisa da sua atenção — depois o panorama financeiro do período.</p>
+          </div>
+          <div class="page-actions">
+            <select class="select"><option>Últimos 30 dias</option></select>
+            <button class="btn">⇩ Exportar CSV</button>
+          </div>
+        </div>
+
+        <div class="flow">
+          <section class="block">
+            <div class="block-head">
+              <div class="step">R$</div>
+              <div>
+                <h3>Retirada da semana</h3>
+                <p>Quanto pode sair para você sem faltar para custos, impostos e reserva.</p>
+              </div>
+            </div>
+            <div class="block-body">
+              <div class="hero-note" style="margin:0">
+                <div>
+                  <h3>Disponível para retirada</h3>
+                  <p>Após impostos, reposição de custos e reserva de 10%.</p>
+                </div>
+                <div class="hero-kpi">
+                  <strong>R$ 12.480,00</strong>
+                  <small>Semana 09–15 dez</small>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="block">
+            <div class="block-head">
+              <div class="step">1</div>
+              <div>
+                <h3>Prioridades de hoje</h3>
+                <p>Itens que bloqueiam caixa ou produção se não forem tratados.</p>
+              </div>
+              <div class="right"><span class="badge b-red">3 itens</span></div>
+            </div>
+            <div class="block-body list">
+              <div class="attn-row">
+                <div class="list-main"><strong>Recebível vencido · Allon</strong><span>Saldo R$ 1.850 · há 6 dias</span></div>
+                <button class="btn small">Baixar</button>
+              </div>
+              <div class="attn-row">
+                <div class="list-main"><strong>Componente atrasado · Ti-Base</strong><span>Pedido #C-104 · fornecedor SIN</span></div>
+                <button class="btn small">Abrir</button>
+              </div>
+              <div class="attn-row">
+                <div class="list-main"><strong>Confirmar consulta · WhatsApp</strong><span>Amanhã 09:30 · pós-op D3</span></div>
+                <button class="btn small primary">Enviar</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="block">
+            <div class="block-head">
+              <div class="step">2</div>
+              <div>
+                <h3>Panorama do período</h3>
+                <p>Leitura rápida — detalhe em Prestação e Recebíveis.</p>
+              </div>
+            </div>
+            <div class="block-body">
+              <div class="hero-note">
+                <div>
+                  <h3>Resultado operacional</h3>
+                  <p>Receita recebida menos custos atribuíveis aos casos do período.</p>
+                </div>
+                <div class="hero-kpi">
+                  <strong>R$ 28.340,00</strong>
+                  <small>Margem 41% · período selecionado</small>
+                </div>
+              </div>
+              <div class="grid kpi-grid">
+                <div class="kpi"><div class="label">Faturamento</div><div class="value">R$ 86k</div><div class="meta up">Produção contratada</div></div>
+                <div class="kpi kpi-ok"><div class="label">Recebido</div><div class="value">R$ 69k</div><div class="meta">Caixa realizado</div></div>
+                <div class="kpi kpi-warn"><div class="label">A receber</div><div class="value">R$ 17k</div><div class="meta down">4 vencidos</div></div>
+                <div class="kpi"><div class="label">Custos diretos</div><div class="value">R$ 41k</div><div class="meta">Materiais + lab</div></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="block">
+            <div class="block-head">
+              <div>
+                <h3>Recebíveis recentes</h3>
+                <p>Tabela no ritmo visual do Prótea.</p>
+              </div>
+              <button class="btn small">Ver todos</button>
+            </div>
+            <div class="block-body" style="padding-left:0;padding-right:0;padding-bottom:0">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>Paciente</th><th>Clínica</th><th>Status</th><th>Valor</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><strong>Maria S.</strong><div style="color:#8c9aa1;font-size:11px;margin-top:3px">Implante unitário</div></td>
+                      <td>Allon</td>
+                      <td><span class="badge b-amber">Parcial</span></td>
+                      <td>R$ 2.400</td>
+                    </tr>
+                    <tr>
+                      <td><strong>João P.</strong><div style="color:#8c9aa1;font-size:11px;margin-top:3px">Protocolo</div></td>
+                      <td>Particular</td>
+                      <td><span class="badge b-green">Recebido</span></td>
+                      <td>R$ 8.900</td>
+                    </tr>
+                    <tr>
+                      <td><strong>Ana L.</strong><div style="color:#8c9aa1;font-size:11px;margin-top:3px">Enxerto</div></td>
+                      <td>Daniele</td>
+                      <td><span class="badge b-red">Vencido</span></td>
+                      <td>R$ 1.850</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

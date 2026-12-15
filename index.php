@@ -23,8 +23,9 @@ header('Expires: 0');
 <?php chevalier_brand_icons_head(); ?>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Source+Sans+3:wght@400;500;600;650&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;550;600;650&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="<?= chevalier_asset_url('assets/css/app.css') ?>">
+<link rel="stylesheet" href="<?= chevalier_asset_url('assets/css/protea-layout.css') ?>">
 <link rel="stylesheet" href="<?= chevalier_asset_url('assets/css/update.css') ?>">
 <script>
 window.CHEVALIER_BUILD=<?= json_encode($chevalierBuild, JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT) ?>;
@@ -48,6 +49,16 @@ window.CHEVALIER_CSRF=<?= json_encode($chevalierCsrf, JSON_HEX_TAG|JSON_HEX_AMP|
         <span aria-hidden="true">‹</span>
       </button>
     </div>
+
+    <div class="workspace" aria-label="Espaço de trabalho">
+      <span class="workspace-icon" aria-hidden="true">✚</span>
+      <div>
+        <strong>Gestão clínica</strong>
+        <small>Workspace ativo</small>
+      </div>
+      <span class="status-dot" aria-hidden="true"></span>
+    </div>
+    <div class="nav-caption">Navegação</div>
 
     <nav class="sidebar-nav" id="sidebarNav" aria-label="Menu principal">
       <div class="nav-group" data-nav-group="inicio">
@@ -167,9 +178,11 @@ window.CHEVALIER_CSRF=<?= json_encode($chevalierCsrf, JSON_HEX_TAG|JSON_HEX_AMP|
     <div class="sidebar-foot">
       <button type="button" class="nav-btn sidebar-foot-btn" data-page="config" title="Configurações"><span class="nav-icon" aria-hidden="true">⚙</span><span class="nav-btn-label">Configurações</span></button>
       <div class="sidebar-foot-meta">
-        <strong>Dr Gabriel Rosa</strong>
-        <p>Conectado como <span id="sidebarUser"><?= htmlspecialchars($chevalierUser, ENT_QUOTES, 'UTF-8') ?></span>.</p>
-        <p><a href="api/auth.php?action=logout" class="sidebar-logout">Sair da conta</a></p>
+        <span class="avatar" aria-hidden="true"><?= strtoupper(substr($chevalierUser !== '' ? $chevalierUser : 'GR', 0, 2)) ?></span>
+        <div class="meta-copy">
+          <strong>Dr Gabriel Rosa</strong>
+          <p><span id="sidebarUser"><?= htmlspecialchars($chevalierUser, ENT_QUOTES, 'UTF-8') ?></span> · <a href="api/auth.php?action=logout" class="sidebar-logout">Sair</a></p>
+        </div>
       </div>
     </div>
   </aside>
@@ -178,30 +191,34 @@ window.CHEVALIER_CSRF=<?= json_encode($chevalierCsrf, JSON_HEX_TAG|JSON_HEX_AMP|
 
   <main class="main">
     <header class="topbar">
-      <button class="icon-btn mobile-menu" id="mobileMenu">☰</button>
-      <div class="search">
-        <span>⌕</span>
-        <input id="globalSearch" type="search" name="chevalier_q" placeholder="Buscar paciente, clínica, procedimento..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="search" role="searchbox" aria-label="Busca global">
+      <div class="topbar-left">
+        <button class="icon-btn mobile-menu" id="mobileMenu" aria-label="Abrir menu">☰</button>
+        <nav class="breadcrumb" id="pageBreadcrumb" aria-label="Breadcrumb">
+          <ol class="breadcrumb-list">
+            <li><button type="button" class="breadcrumb-link" onclick="go('dashboard')">Workspace</button></li>
+            <li class="breadcrumb-sep" aria-hidden="true">/</li>
+            <li aria-current="page"><span class="breadcrumb-current">Visão geral</span></li>
+          </ol>
+        </nav>
       </div>
-      <div class="spacer"></div>
-      <div class="top-date" id="todayLabel"></div>
-      <button type="button" class="sync-status" id="syncStatus" data-kind="saving" onclick="openSyncDiagnostics()" aria-live="polite">Conectando…</button>
-      <button class="icon-btn" title="Notificações" onclick="openNotifications()" id="notifBtn">♧</button>
-      <button class="btn primary top-new" onclick="openQuickModal()">＋ Novo</button>
+      <div class="topbar-right">
+        <div class="search">
+          <span>⌕</span>
+          <input id="globalSearch" type="search" name="chevalier_q" placeholder="Buscar paciente, clínica, procedimento..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" inputmode="search" role="searchbox" aria-label="Busca global">
+        </div>
+        <div class="top-date" id="todayLabel"></div>
+        <button type="button" class="sync-status" id="syncStatus" data-kind="saving" onclick="openSyncDiagnostics()" aria-live="polite">Conectando…</button>
+        <button class="icon-btn" title="Notificações" onclick="openNotifications()" id="notifBtn" aria-label="Notificações">♧</button>
+        <button class="btn primary top-new" onclick="openQuickModal()">＋ Novo</button>
+      </div>
     </header>
 
     <div class="content">
-      <nav class="breadcrumb" id="pageBreadcrumb" aria-label="Breadcrumb">
-        <ol class="breadcrumb-list">
-          <li><button type="button" class="breadcrumb-link" onclick="go('dashboard')">Início</button></li>
-          <li aria-current="page"><span class="breadcrumb-current">Dashboard</span></li>
-        </ol>
-      </nav>
       <!-- DASHBOARD -->
       <section class="page active" id="page-dashboard">
         <div class="page-head">
           <div>
-            <h2 id="dashGreeting">Dashboard</h2>
+            <h2 id="dashGreeting">Visão geral</h2>
             <p id="dashGuide">O que precisa da sua atenção — depois o panorama financeiro do período.</p>
           </div>
           <div class="page-actions">
